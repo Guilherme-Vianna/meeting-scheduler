@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "setup": "node --env-file-if-exists=.env.local scripts/setup.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
+    "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
