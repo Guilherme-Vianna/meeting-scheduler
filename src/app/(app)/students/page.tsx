@@ -1,3 +1,4 @@
+import { Button, Group, Paper, Stack, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, TextInput, Title } from "@mantine/core";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
@@ -15,25 +16,28 @@ export default async function StudentsPage() {
   const user = await requireUser();
   const list = await db.select().from(students).where(eq(students.userId, user.id)).orderBy(students.name);
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-semibold">Students</h1>
-      <form action={addStudent} className="flex flex-wrap gap-2">
-        <input name="name" placeholder="Name" required />
-        <input name="email" type="email" placeholder="Email" required />
-        <input name="phone" type="tel" placeholder="Phone" required />
-        <button>Add</button>
-      </form>
-      <table className="text-left">
-        <tbody>
-          {list.map((s) => (
-            <tr key={s.id} className="border-t">
-              <td className="py-2">{s.name}</td>
-              <td>{s.email}</td>
-              <td>{s.phone}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Stack>
+      <Title order={3}>Students</Title>
+      <Paper component="form" action={addStudent} withBorder p="md">
+        <Group align="flex-end">
+          <TextInput name="name" label="Name" required flex={1} />
+          <TextInput name="email" type="email" label="Email" required flex={1} />
+          <TextInput name="phone" type="tel" label="Phone" required flex={1} />
+          <Button type="submit">Add</Button>
+        </Group>
+      </Paper>
+      <Paper withBorder>
+        <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
+          <TableThead>
+            <TableTr><TableTh>Name</TableTh><TableTh>Email</TableTh><TableTh>Phone</TableTh></TableTr>
+          </TableThead>
+          <TableTbody>
+            {list.map((s) => (
+              <TableTr key={s.id}><TableTd>{s.name}</TableTd><TableTd>{s.email}</TableTd><TableTd>{s.phone}</TableTd></TableTr>
+            ))}
+          </TableTbody>
+        </Table>
+      </Paper>
+    </Stack>
   );
 }

@@ -1,3 +1,5 @@
+import { Title } from "@mantine/core";
+
 export default function Home() {
-  return <h1 className="text-xl font-semibold">Welcome</h1>;
+  return <Title order={2}>Welcome</Title>;
 }

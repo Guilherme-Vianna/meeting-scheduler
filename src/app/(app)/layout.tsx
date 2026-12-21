@@ -1,17 +1,17 @@
-import Link from "next/link";
+import { Box, Container } from "@mantine/core";
 import { requireUser } from "@/lib/auth";
+import { Nav } from "./nav";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   await requireUser();
   return (
     <>
-      <nav className="flex gap-6 border-b px-6 py-3">
-        <Link href="/" className="font-semibold">Meeting Scheduler</Link>
-        <Link href="/students" className="ml-auto">Students</Link>
-        <Link href="/users/new">Register user</Link>
-        <Link href="/me">My user</Link>
-      </nav>
-      <main className="mx-auto w-full max-w-3xl p-6">{children}</main>
+      <Box component="header" style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+        <Container size="md" py="sm">
+          <Nav />
+        </Container>
+      </Box>
+      <Container size="md" py="xl">{children}</Container>
     </>
   );
 }

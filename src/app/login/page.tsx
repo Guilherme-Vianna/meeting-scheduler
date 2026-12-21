@@ -1,3 +1,4 @@
+import { Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { login } from "./actions";
 
 const errors: Record<string, string> = {
@@ -8,14 +9,16 @@ const errors: Record<string, string> = {
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;
   return (
-    <main className="mx-auto mt-24 w-full max-w-sm p-4">
-      <h1 className="mb-4 text-xl font-semibold">Log in</h1>
-      <form action={login} className="flex flex-col gap-3">
-        <input name="email" type="email" placeholder="Email" required />
-        <input name="password" type="password" placeholder="Password" required />
-        {typeof error === "string" && <p className="text-red-600">{errors[error]}</p>}
-        <button>Log in</button>
-      </form>
-    </main>
+    <Center mih="100vh" bg="var(--mantine-color-default-hover)">
+      <Paper component="form" action={login} withBorder p="xl" w={360}>
+        <Stack>
+          <Title order={3}>Log in</Title>
+          <TextInput name="email" type="email" label="Email" required />
+          <PasswordInput name="password" label="Password" required />
+          {typeof error === "string" && <Text c="red" size="sm">{errors[error]}</Text>}
+          <Button type="submit">Log in</Button>
+        </Stack>
+      </Paper>
+    </Center>
   );
 }

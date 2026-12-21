@@ -1,14 +1,22 @@
+import "@mantine/core/styles.css";
+import { ColorSchemeScript, MantineProvider, createTheme, mantineHtmlProps } from "@mantine/core";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import "./globals.css";
 
 export const metadata: Metadata = { title: "Meeting Scheduler" };
 
+const theme = createTheme({ primaryColor: "teal", defaultRadius: "md" });
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" {...mantineHtmlProps}>
+      <head>
+        <ColorSchemeScript defaultColorScheme="auto" />
+      </head>
       <body>
-        <Suspense>{children}</Suspense>
+        <MantineProvider theme={theme} defaultColorScheme="auto">
+          <Suspense>{children}</Suspense>
+        </MantineProvider>
       </body>
     </html>
   );
