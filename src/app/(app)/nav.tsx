@@ -19,7 +19,7 @@ export function Nav() {
   const path = usePathname();
   const { t } = useI18n();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-border bg-surface/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:bg-surface md:p-4">
+    <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-border bg-surface/90 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:bg-surface md:p-4">
       <div className="hidden px-2 pt-2 pb-6 md:block"><Logo /></div>
       {links.map(([href, label, Icon]) => {
         const active = href === "/" ? path === "/" : path.startsWith(href);
@@ -27,7 +27,7 @@ export function Nav() {
           <Link
             key={href}
             href={href}
-            className={`flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors md:flex-row md:gap-3 md:px-3 md:text-sm ${active ? "text-accent-soft-foreground md:bg-accent-soft" : "text-muted hover:text-foreground md:hover:bg-default"}`}
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors md:flex-none md:flex-row md:gap-3 md:px-3 md:text-sm ${active ? "text-accent-soft-foreground md:bg-accent-soft" : "text-muted hover:text-foreground md:hover:bg-default"}`}
           >
             <span className={`rounded-full px-3 py-1 transition-colors md:p-0 ${active ? "bg-accent-soft md:bg-transparent" : ""}`}>
               <Icon size={20} strokeWidth={active ? 2.4 : 1.8} />

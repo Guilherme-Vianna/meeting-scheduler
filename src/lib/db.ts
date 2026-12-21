@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { boolean, date, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
@@ -32,6 +33,7 @@ export const students = pgTable("students", {
   minutes: integer().notNull().default(60),
   scheduledUntil: date({ mode: "string" }),
   active: boolean().notNull().default(true),
+  shareToken: text().notNull().unique().default(sql`gen_random_uuid()::text`),
 });
 
 export type Status = "scheduled" | "done" | "missed" | "makeup";
@@ -48,6 +50,19 @@ export const classes = pgTable("classes", {
   topic: text().notNull().default(""),
   notes: text().notNull().default(""),
   movedFrom: timestamp({ withTimezone: true }),
+  meetLink: text(),
+  googleEventId: text(),
+});
+
+export const meetings = pgTable("meetings", {
+  id: serial().primaryKey(),
+  userId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+  googleEventId: text().notNull().unique(),
+  meetUrl: text().notNull(),
+  title: text().notNull(),
+  startsAt: timestamp({ withTimezone: true }).notNull(),
+  endsAt: timestamp({ withTimezone: true }).notNull(),
+  attendees: jsonb().$type<string[]>().notNull(),
 });
 
 export const logs = pgTable("logs", {

@@ -4,6 +4,8 @@
 
 1. Put the Neon connection string in `.env.local`:
    `DATABASE_URL=postgresql://...`
+   To create Google Meet links, also add the OAuth web client ID:
+   `NEXT_PUBLIC_GOOGLE_CLIENT_ID=...apps.googleusercontent.com`
 2. Create the tables, then the first user:
    `npm run db:push`
    `npm run create-user -- you@example.com your-password "Your Name"`

@@ -3,7 +3,8 @@ import { and, desc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Initials, PageHeader, Section } from "@/components/bits";
 import { StudentFields } from "@/components/student-fields";
-import { ClassItem, MakeupList, StatusChip } from "@/components/class-item";
+import { ClassItem, ClassRow, MakeupList, StatusChip } from "@/components/class-item";
+import { ShareCalendar } from "@/components/meet";
 import { ScheduleForm } from "@/components/schedule-form";
 import { FormModal, Submit } from "@/components/ui";
 import { saveStudent, setActive } from "../../actions";
@@ -27,6 +28,7 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
 
   const now = today();
   const upcoming = list.filter((c) => c.status === "scheduled" && !c.past);
+  const numbered = list.filter((c) => counts(c.status));
   const credits = list.filter((c) => c.status === "makeup" && !list.some((m) => m.makeupOf === c.id));
   const past = list.filter((c) => c.past || c.status !== "scheduled").reverse().slice(0, 30);
   const months = Object.entries(Object.groupBy(list.filter((c) => monthOf(c.startsAt) >= monthOf(new Date())), (c) => monthOf(c.startsAt))).slice(0, 2);
@@ -34,7 +36,8 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
   return (
     <>
       <PageHeader title={<span className="flex items-center gap-3"><Initials name={s.name} size={48} />{s.name}</span>} subtitle={[!s.active && t("inactive"), s.phone, s.email].filter(Boolean).join(" · ")}>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {s.active && <ShareCalendar path={`/c/${s.shareToken}`} phone={s.phone} />}
           <FormModal title={t("editStudent")} trigger={t("edit")} action={saveStudent} variant="tertiary" size="sm">
             <StudentFields s={s} />
           </FormModal>
@@ -101,16 +104,25 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
             </CardRoot>
           ))}
         </div>
+        {upcoming.length > 0 && (
+          <CardRoot className="mt-3 gap-0 divide-y divide-separator p-2">
+            {upcoming.map((c) => (
+              <div key={c.id} className="py-1">
+                <ClassRow c={c} title={`${t("classNumber", { number: numbered.indexOf(c) + 1 })} · ${c.day}`} />
+              </div>
+            ))}
+          </CardRoot>
+        )}
       </Section>
 
-      <div className="grid gap-x-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
         <Section title={t("pastClasses")}>
           <CardRoot>
             <CardContent className="p-2">
               {past.length === 0 && <p className="p-3 text-muted">{t("noPast")}</p>}
               {past.map((c) => (
-                <div key={c.id} className="flex items-center gap-2 rounded-lg px-3 hover:bg-default/60">
-                  <span className="w-24 shrink-0 text-sm text-muted">{c.day}</span>
+                <div key={c.id} className="flex items-center gap-2 rounded-lg px-2 hover:bg-default/60">
+                  <span className="w-20 shrink-0 text-sm text-muted">{c.day}</span>
                   <ClassItem c={c} />
                   <StatusChip status={c.status} />
                 </div>

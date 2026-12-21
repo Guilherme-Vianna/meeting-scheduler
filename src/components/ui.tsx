@@ -69,7 +69,7 @@ export function FormModal({ title, trigger, action, children, variant, size }: M
       <ModalBackdrop>
         <ModalContainer>
           <ModalDialog>
-            <form action={async (form) => { await action(form); setOpen(false); }}>
+            <form action={async (form) => { await action(form); setOpen(false); }} className="flex min-h-0 flex-col">
               <ModalHeader><ModalHeading>{title}</ModalHeading></ModalHeader>
               <ModalBody className="flex flex-col gap-4 py-2">{children}</ModalBody>
               <ModalFooter>

@@ -32,6 +32,17 @@ export function DayCalendar({ label, value, onChange, min, marked }: { label: st
   );
 }
 
+export function TimeInput({ label, name, defaultValue, onChange }: { label: string; name: string; defaultValue: string; onChange?: () => void }) {
+  return (
+    <TimeField name={name} hourCycle={24} shouldForceLeadingZeros isRequired defaultValue={parseTime(defaultValue)} onChange={onChange} className="flex w-32 flex-col gap-1.5">
+      <Label>{label}</Label>
+      <TimeField.Group fullWidth>
+        <TimeField.Input className="justify-center">{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>
+      </TimeField.Group>
+    </TimeField>
+  );
+}
+
 export function Conflicts({ list }: { list: string[] }) {
   const { t } = useI18n();
   if (!list.length) return null;
@@ -73,17 +84,12 @@ export function WhenModal({ title, trigger, action, children, day: initialDay, t
       <ModalBackdrop>
         <ModalContainer>
           <ModalDialog>
-              <form onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); }}>
+              <form onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); }} className="flex min-h-0 flex-col">
                 <ModalHeader><ModalHeading>{title}</ModalHeading></ModalHeader>
                 <ModalBody className="flex flex-col gap-4 py-2">
                   {children}
                   <DayCalendar label={t("day")} value={day} onChange={(d) => { setDay(d); setConflicts([]); }} />
-                  <TimeField name="time" hourCycle={24} shouldForceLeadingZeros isRequired defaultValue={parseTime(time)} onChange={() => setConflicts([])} className="mx-auto flex w-32 flex-col gap-1.5">
-                    <Label>{t("time")}</Label>
-                    <TimeField.Group fullWidth>
-                      <TimeField.Input className="justify-center">{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>
-                    </TimeField.Group>
-                  </TimeField>
+                  <div className="mx-auto"><TimeInput label={t("time")} name="time" defaultValue={time} onChange={() => setConflicts([])} /></div>
                   <Conflicts list={conflicts} />
                 </ModalBody>
                 <ModalFooter>

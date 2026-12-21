@@ -95,23 +95,26 @@ export async function findClassConflicts(userId: number, startsAt: Date, minutes
 // Inactive students keep their history, but their scheduled classes are hidden.
 export async function classList(userId: number, where?: SQL) {
   const rows = await db
-    .select({ c: classes, student: students.name, phone: students.phone })
+    .select({ c: classes, student: students.name, email: students.email })
     .from(classes)
     .innerJoin(students, eq(students.id, classes.studentId))
     .where(and(eq(students.userId, userId), or(eq(students.active, true), ne(classes.status, "scheduled")), where))
     .orderBy(asc(classes.startsAt));
   const { lang } = await getI18n();
   const now = Date.now();
-  return rows.map(({ c, student }) => ({
+  return rows.map(({ c, student, email }) => ({
     id: c.id,
+    userId,
     studentId: c.studentId,
     student,
+    email,
     status: c.status,
     minutes: c.minutes,
     makeupOf: c.makeupOf,
     subject: c.subject,
     topic: c.topic,
     notes: c.notes,
+    meetLink: c.meetLink,
     startsAt: c.startsAt,
     local: local(c.startsAt),
     day: dayLabel(c.startsAt, lang),

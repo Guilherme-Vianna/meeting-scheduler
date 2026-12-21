@@ -1,14 +1,15 @@
 "use client";
 
-import { Button, CardRoot, Chip, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalRoot, ModalTrigger } from "@heroui/react";
-import { CalendarClock, Check, Clock, MessageCircle, RotateCcw, Ticket, UserX } from "lucide-react";
+import { Button, type ButtonProps, CardRoot, Chip, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalRoot, ModalTrigger } from "@heroui/react";
+import { CalendarClock, Check, Clock, EllipsisVertical, MessageCircle, RotateCcw, Ticket, UserX } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { addClass, reschedule, saveLesson, setStatus, whatsappLink } from "@/app/(app)/actions";
 import type { ClassView } from "@/lib/classes";
 import type { Status } from "@/lib/db";
 import { useI18n } from "./i18n";
+import { ClassMeet, GiveClass } from "./meet";
 import { Field, FormModal, Submit } from "./ui";
 import { WhenModal } from "./when-modal";
 
@@ -49,16 +50,47 @@ function LessonFields({ c, notes }: { c: ClassView; notes: boolean }) {
   );
 }
 
+function DoneButton({ c, trigger, onDone, variant }: { c: ClassView; trigger: ReactNode; onDone?: () => void; variant?: ButtonProps["variant"] }) {
+  const { t } = useI18n();
+  return (
+    <FormModal title={t("finishClass", { name: c.student })} trigger={trigger} action={async (form) => { await saveLesson(form); onDone?.(); }} size="sm" variant={variant}>
+      <input type="hidden" name="done" value="1" />
+      <LessonFields c={c} notes />
+    </FormModal>
+  );
+}
+
+// One class per line with its main actions. The three dots open the details, with everything else.
+export function ClassRow({ c, title }: { c: ClassView; title?: string }) {
+  const { t } = useI18n();
+  const open = c.status === "scheduled";
+  return (
+    <div className="@container">
+      <div className="flex min-h-14 flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-default/60">
+        <ClassItem c={c} title={title} />
+        <span className={open ? "hidden @xl:block" : ""}><StatusChip status={c.status} /></span>
+        {open && (
+          <>
+            <ShareButton id={c.id} compact />
+            <div className="order-last flex w-full gap-2 @xl:order-none @xl:w-auto max-sm:[&>.button]:flex-1">
+              {!c.past && <GiveClass c={c} />}
+              <DoneButton c={c} trigger={<><span className="@xl:hidden">{t("markDone")}</span><span className="hidden @xl:inline">{t("markGiven")}</span></>} />
+            </div>
+          </>
+        )}
+        <ClassItem c={c} variant="menu" />
+      </div>
+    </div>
+  );
+}
+
 export function MarkButtons({ c, onDone }: { c: ClassView; onDone?: () => void }) {
   const { t } = useI18n();
   const [pending, start] = useTransition();
   const mark = (status: Status) => start(async () => { await setStatus(c.id, status); onDone?.(); });
   return (
     <>
-      <FormModal title={t("finishClass", { name: c.student })} trigger={<><Check size={16} /> {t("markDone")}</>} action={async (form) => { await saveLesson(form); onDone?.(); }} size="sm">
-        <input type="hidden" name="done" value="1" />
-        <LessonFields c={c} notes />
-      </FormModal>
+      <DoneButton c={c} trigger={<><Check size={16} /> {t("markDone")}</>} onDone={onDone} />
       <Button size="sm" variant="danger-soft" isDisabled={pending} onPress={() => mark("missed")}><UserX size={16} /> {t("markMissed")}</Button>
       <Button size="sm" variant="secondary" isDisabled={pending} onPress={() => mark("makeup")}><Ticket size={16} /> {t("markMakeup")}</Button>
     </>
@@ -81,7 +113,7 @@ export function MakeupList({ credits, showStudent }: { credits: ClassView[]; sho
   return (
     <CardRoot className="gap-0 divide-y divide-separator p-0">
       {credits.map((c) => (
-        <div key={c.id} className="flex items-center gap-3 px-5 py-3">
+        <div key={c.id} className="flex items-center gap-3 px-3 py-3 sm:px-5">
           <Ticket size={18} className="shrink-0 text-warning" />
           <p className="min-w-0 flex-1 text-sm">
             {showStudent && <Link href={`/students/${c.studentId}`} className="block truncate font-semibold">{c.student}</Link>}
@@ -94,8 +126,9 @@ export function MakeupList({ credits, showStudent }: { credits: ClassView[]; sho
   );
 }
 
-export function ClassItem({ c, variant }: { c: ClassView; variant?: "week" | "month" }) {
+export function ClassItem({ c, variant, title }: { c: ClassView; variant?: "week" | "month" | "name" | "menu"; title?: string }) {
   const { t } = useI18n();
+  const tone = c.status === "done" ? "border-success bg-success/10" : c.status === "scheduled" ? "border-accent bg-accent-soft" : "border-warning bg-warning/12 line-through";
   const studentPage = `/students/${c.studentId}`;
   const onStudentPage = usePathname() === studentPage;
   const [open, setOpen] = useState(false);
@@ -104,25 +137,31 @@ export function ClassItem({ c, variant }: { c: ClassView; variant?: "week" | "mo
   return (
     <ModalRoot isOpen={open} onOpenChange={setOpen}>
       <ModalTrigger
-        aria-label={variant === "month" ? `${c.day} ${c.time}` : undefined}
+        aria-label={variant === "month" ? `${c.day} ${c.time}` : variant === "menu" ? t("moreOptions") : undefined}
         className={
           variant === "month"
             ? "mt-1 block w-full cursor-pointer rounded-md bg-accent-soft py-1 text-xs font-medium tabular-nums transition hover:bg-accent hover:text-accent-foreground"
             : variant === "week"
-            ? `block h-full w-full overflow-hidden rounded-lg border-l-4 px-2 py-1 text-xs transition hover:brightness-95 ${c.status === "done" ? "border-success bg-success/10" : c.status === "scheduled" ? "border-accent bg-accent-soft" : "border-warning bg-warning/12 line-through"}`
+            ? `flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-md border-l-2 px-0.5 py-1 text-left text-[11px] leading-tight transition hover:brightness-95 @min-[80px]:rounded-lg @min-[80px]:border-l-4 @min-[80px]:px-2 @min-[80px]:text-xs ${tone}`
+            : variant === "menu"
+            ? "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition hover:bg-default hover:text-foreground"
+            : variant === "name"
+            ? `mt-0.5 block w-full cursor-pointer overflow-hidden rounded-sm border-l-2 px-0.5 text-left text-[11px] leading-5 whitespace-nowrap transition hover:brightness-95 sm:px-1 sm:text-xs sm:leading-5 ${tone}`
             : "flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg py-1 outline-none"
         }
       >
-        {variant === "month" ? c.time.split("–")[0] : variant === "week" ? (
+        {variant === "menu" ? <EllipsisVertical size={18} /> : variant === "month" ? c.time.split("–")[0] : variant === "week" ? (
           <>
-            <p className="truncate font-semibold">{c.student}</p>
-            <p className="truncate text-muted">{c.time}</p>
+            <p className="w-full font-semibold wrap-anywhere @min-[80px]:truncate">{c.student}</p>
+            <p className="hidden w-full truncate text-muted @min-[80px]:block">{c.time}</p>
           </>
+        ) : variant === "name" ? (
+          <><span className="hidden text-muted tabular-nums sm:inline">{c.time.split("–")[0]} </span>{c.student}</>
         ) : (
           <>
-            <span className="w-14 shrink-0 text-sm font-medium tabular-nums">{c.time.split("–")[0]}</span>
+            <span className="w-11 shrink-0 text-sm font-medium tabular-nums">{c.time.split("–")[0]}</span>
             <span className="min-w-0">
-              <span className="block truncate font-semibold">{c.student}</span>
+              <span className="block truncate font-semibold">{title ?? c.student}</span>
               <span className="block truncate text-sm text-muted">{[`${c.minutes} min`, c.subject, c.topic].filter(Boolean).join(" · ")}</span>
               {c.notes && <span className="block truncate text-sm text-muted italic">{c.notes}</span>}
             </span>
@@ -134,7 +173,7 @@ export function ClassItem({ c, variant }: { c: ClassView; variant?: "week" | "mo
         <ModalContainer>
           <ModalDialog>
             <ModalHeader className="flex-col items-start gap-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <ModalHeading>{c.student}</ModalHeading>
                 <StatusChip status={c.status} />
                 {c.makeupOf && <Chip size="sm" variant="soft" color="accent">{t("makeupClass")}</Chip>}
@@ -143,6 +182,7 @@ export function ClassItem({ c, variant }: { c: ClassView; variant?: "week" | "mo
               {c.movedFrom && <p className="text-xs text-muted">{t("movedFrom", { when: c.movedFrom })}</p>}
             </ModalHeader>
             <ModalBody className="flex flex-col gap-5 pb-2">
+              {c.status === "scheduled" && !c.past && <ClassMeet c={c} />}
               <div className="flex flex-wrap gap-2">
                 <ShareButton id={c.id} />
                 {c.status === "scheduled" ? (

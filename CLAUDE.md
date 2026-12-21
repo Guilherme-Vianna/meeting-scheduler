@@ -15,23 +15,25 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 
 ## Layout
 
-- `src/lib/db.ts`: Drizzle schema (users, sessions, login_failures, students, classes, logs) and the `db` client.
+- `src/lib/db.ts`: Drizzle schema (users, sessions, login_failures, students, classes, meetings, logs) and the `db` client.
 - `src/lib/classes.ts`: `fillSchedules()` turns weekly slots into classes from the student's start date up to the end of next month. Pages call it before reading classes. `findConflicts()` checks slots against other students.
 - `src/lib/time.ts`: all dates are shown and entered in `APP_TIMEZONE` (default America/Sao_Paulo).
 - `src/app/(app)/actions.ts`: all server actions; every change writes a row to `logs` as a message key plus values, so History is translated (`logText()`; old rows are plain text).
 - `src/messages/{en,pt,es}.ts`: every text shown to the user. Never hardcode UI text: add a key to all three (TypeScript checks it). `"one|many"` is picked by `{n}`.
 - `src/lib/lang.ts`: `getI18n()` for server code (Settings choice in the `lang` cookie, else the browser language, else English). Client components use `useI18n()` from `src/components/i18n.tsx`.
 - `src/lib/auth.ts`: `currentUser()` / `requireUser()` from the `session` cookie.
+- `src/lib/google-meet.ts`: Google authorization popup and Calendar API calls, all in the browser. Tests in `google-meet.test.ts`.
+- `src/app/c/[token]/`: public read-only calendar of one student.
 - `src/lib/password.ts`: scrypt hash and verify.
 - `src/app/login/`: login page and login/logout actions.
 - `src/app/(app)/`: pages behind login (Today, Calendar, Students, History, Users, Settings). `layout.tsx` checks the session and renders the sidebar / mobile bottom bar (`nav.tsx`).
-- `src/components/`: `ui.tsx` (Field, Choice, Submit, FormModal), `class-item.tsx` (class details modal and actions), `schedule-form.tsx` (weekly schedule with conflict check), `when-modal.tsx` (day and time picker with conflict check), `search-list.tsx` (instant search on Students, History and Users), `student-fields.tsx` (student form, phone with country flag), `theme-picker.tsx`, `bits.tsx`.
+- `src/components/`: `ui.tsx` (Field, Choice, Submit, FormModal), `class-item.tsx` (class details modal and actions), `schedule-form.tsx` (weekly schedule with conflict check), `when-modal.tsx` (day and time picker with conflict check), `meet.tsx` (create meeting, class Meet link, student link), `day-list.tsx` (classes grouped by day, on Today and the calendar's Agenda), `search-list.tsx` (instant search on Students, History and Users), `student-fields.tsx` (student form, phone with country flag), `theme-picker.tsx`, `bits.tsx`.
 - `scripts/create-user.mjs`: creates a user from the command line.
 
 ## Auth rules
 
 - Email + password login. Users have name, email, password.
-- Only logged-in users can register other users. No public sign-up, no password reset.
+- Only logged-in users can register other users. No public sign-up, no password reset. Users change their own password in Settings, which logs out their other devices.
 - Sessions never expire (token in an httpOnly cookie, row in `sessions`).
 - Brute force: 5 failed logins per email or IP lock login for 15 minutes.
 - Each student belongs to the user who created it (`students.user_id`); users only see their own students.
@@ -39,9 +41,9 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 ## Commands
 
 - `npm run dev`: start locally (http://localhost:3000).
-- `npm run db:push`: apply the schema in `src/lib/db.ts` to the database. Careful: the database still has old columns (`classes.meet_link`, `classes.google_event_id`, `users.google_token`) and push offers to rename or drop them.
+- `npm run db:push`: apply the schema in `src/lib/db.ts` to the database. Careful: the database still has an old column (`users.google_token`) and push offers to rename or drop it.
 - `npm run create-user -- email password "Name"`: create a user.
-- `npm run lint`, `npm run build`: checks before pushing.
+- `npm run lint`, `npm test`, `npm run build`: checks before pushing. CI runs lint and tests.
 
 `DATABASE_URL` lives only in `.env.local` (gitignored). Never commit it; the repo is public.
 
@@ -63,10 +65,24 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 - Students can be deactivated on their page (`students.active`): they leave the lists, Today and the calendar, keep their history, and get their weekly classes back when activated.
 - Classes repeat weekly until the schedule changes. Saving a schedule deletes future untouched regular classes and regenerates them; moved, extra and make-up classes stay.
 - Status: scheduled, done, missed (class lost, no make-up), makeup (gives the student a credit to schedule a make-up later, used once a class with `makeup_of` exists). Missed and makeup don't count in the month's classes.
+- The calendar has Day, Week (default), Month and Agenda (30 days) views, set by `?view=` and `?date=`. Every view must fit a 360px wide phone without sideways scrolling.
+
+## Class rows
+
+- `ClassRow` (Today, Agenda and the student page) shows one class per line: status, WhatsApp, "Dar aula" (opens the Meet, or creates it first), "Marcar como aula dada" and three dots for the details modal. On narrow rows the buttons go to a second line.
+
+## Google Meet
+
+- Needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (read at build time). No client secret or refresh token; the access token lives only in memory, never in the database, `localStorage` or logs.
+- `authorize()` must run directly in the click, with no `await` before it, or the browser blocks the popup.
+- Trying again reuses the same event id, so Google never gets a second event. Saving again only calls the server action.
+- Moving a class keeps its Meet link but does not change the Google event; she reschedules and cancels in Google Calendar.
+- `/c/<students.share_token>` is public: show only day, time and Meet link, never notes, email or phone. Inactive students get a 404.
 
 ## HeroUI with Server Components
 
 - HeroUI components are client components. In server files use flat exports (`CardRoot`, `CardContent`), not `Card.Content`.
+- A `<form>` inside `ModalDialog` needs `className="flex min-h-0 flex-col"`, or tall modals are cut off on phones instead of scrolling.
 - For links styled as buttons, use `buttonVariants()` from `@heroui/styles` on a Next `<Link>`.
 - The root layout wraps children in `<Suspense>` so request-time pages build with `cacheComponents`.
 

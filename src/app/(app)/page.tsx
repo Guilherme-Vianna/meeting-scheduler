@@ -4,13 +4,14 @@ import { and, eq, sql } from "drizzle-orm";
 import { CalendarClock, Layers } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DayList } from "@/components/day-list";
 import { ClassItem, MakeupList, MarkButtons, ShareButton } from "@/components/class-item";
 import { Initials, PageHeader, Section } from "@/components/bits";
 import { requireUser } from "@/lib/auth";
 import { classList, fillSchedules } from "@/lib/classes";
 import { classes, db, students } from "@/lib/db";
 import { getI18n } from "@/lib/lang";
-import { addDays, dayName, local, today, weekday } from "@/lib/time";
+import { addDays, local, today } from "@/lib/time";
 
 function Alert({ icon, tone, children }: { icon: ReactNode; tone: string; children: ReactNode }) {
   return (
@@ -23,7 +24,7 @@ function Alert({ icon, tone, children }: { icon: ReactNode; tone: string; childr
 
 export default async function Today() {
   const user = await requireUser();
-  const { t, lang } = await getI18n();
+  const { t } = await getI18n();
   await fillSchedules(user.id);
   const [scheduled, owed, studentRows] = await Promise.all([
     classList(user.id, eq(classes.status, "scheduled")),
@@ -38,7 +39,6 @@ export default async function Today() {
   const starts = min <= 0 ? t("happeningNow") : min < 60 ? t("startsInMin", { m: min }) : min < 24 * 60 ? t("startsInHours", { h: Math.floor(min / 60), m: min % 60 }) : next.day;
   const weekEnd = addDays(today(), 7);
   const week = upcoming.filter((c) => c.local < weekEnd);
-  const days = Object.groupBy(week, (c) => c.local.slice(0, 10));
 
   const overlaps = upcoming.filter((c, i) => i > 0 && upcoming[i - 1].startsAt.getTime() + upcoming[i - 1].minutes * 60000 > c.startsAt.getTime());
   const setup = studentRows.filter((s) => !upcoming.some((c) => c.studentId === s.id));
@@ -60,12 +60,12 @@ export default async function Today() {
 
       {next ? (
         <CardRoot className="bg-linear-to-br from-accent to-accent-deep text-accent-foreground">
-          <CardContent className="flex flex-col gap-5 p-6 md:flex-row md:p-8 md:items-center md:justify-between">
+          <CardContent className="flex flex-col gap-5 p-5 md:flex-row md:p-8 md:items-center md:justify-between">
             <div className="flex items-center gap-4">
               <Initials name={next.student} size={56} />
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-medium opacity-80">{t("nextClass")} · {starts}</p>
-                <p className="font-display text-3xl font-bold">{next.student}</p>
+                <p className="font-display text-2xl font-bold wrap-anywhere md:text-3xl">{next.student}</p>
                 <p className="opacity-90">{next.day} · {next.time}</p>
               </div>
             </div>
@@ -91,10 +91,10 @@ export default async function Today() {
             {pending.map((c) => (
               <div key={c.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="w-24 shrink-0 text-sm font-medium text-warning">{c.day}</span>
+                  <span className="w-20 shrink-0 text-sm font-medium text-warning">{c.day}</span>
                   <ClassItem c={c} />
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 max-sm:[&>.button]:flex-1 max-sm:[&>.button]:px-2">
                   <MarkButtons c={c} />
                 </div>
               </div>
@@ -107,7 +107,7 @@ export default async function Today() {
         <MakeupList credits={owed} showStudent />
       </Section>
 
-      <div className={attention ? "grid gap-x-6 lg:grid-cols-[1fr_340px]" : ""}>
+      <div className={attention ? "grid grid-cols-1 gap-x-6 lg:grid-cols-[minmax(0,1fr)_340px]" : ""}>
         {attention > 0 && (
           <div className="lg:order-last">
             <Section title={t("needsAttention")}>
@@ -130,25 +130,7 @@ export default async function Today() {
         )}
 
         <Section title={t("next7")} action={<Link href="/calendar" className="text-sm font-medium text-accent">{t("calendar")} →</Link>}>
-          <CardRoot className="gap-0 divide-y divide-separator">
-            {week.length === 0 && <p className="p-5 text-muted">{t("nothingThisWeek")}</p>}
-            {Object.entries(days).map(([date, list]) => (
-              <div key={date} className="flex gap-3 p-3">
-                <div className={`grid h-14 w-12 shrink-0 place-content-center rounded-xl text-center ${date === today() ? "bg-accent text-accent-foreground" : "bg-default"}`}>
-                  <span className="text-xs">{dayName(weekday(date), lang)}</span>
-                  <span className="font-display text-xl leading-6 font-bold">{Number(date.slice(8))}</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  {list!.map((c) => (
-                    <div key={c.id} className="flex min-h-14 items-center gap-2 rounded-lg px-2 hover:bg-default/60">
-                      <ClassItem c={c} />
-                      <ShareButton id={c.id} compact />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </CardRoot>
+          <DayList list={week} />
         </Section>
       </div>
     </>

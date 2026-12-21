@@ -26,10 +26,10 @@ export function Logo() {
 
 export function PageHeader({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
+    <header className="mb-6 md:mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="font-display text-2xl font-bold tracking-tight md:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm wrap-anywhere text-muted md:text-base">{subtitle}</p>}
       </div>
       {children}
     </header>
@@ -38,8 +38,8 @@ export function PageHeader({ title, subtitle, children }: { title: ReactNode; su
 
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="mt-10">
-      <div className="mb-3 flex items-center justify-between">
+    <section className="mt-8 min-w-0 md:mt-10">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
         <h2 className="font-display text-lg font-semibold">{title}</h2>
         {action}
       </div>

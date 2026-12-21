@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { fillSchedules, findClassConflicts, findConflicts, log } from "@/lib/classes";
-import { classes, db, students, type Status } from "@/lib/db";
+import { classes, db, meetings, students, type Status } from "@/lib/db";
+import type { Draft, Meet } from "@/lib/google-meet";
 import type { Lang } from "@/lib/i18n";
 import { getI18n } from "@/lib/lang";
 import { dayLabel, fromLocal, time, today } from "@/lib/time";
@@ -83,6 +84,21 @@ export async function addClass(form: FormData) {
   return [];
 }
 
+export async function saveClassMeet(id: number, meet: Meet) {
+  const { c, s } = await own(id);
+  await db.update(classes).set(meet).where(eq(classes.id, c.id));
+  await log(s.id, "log_meet", { at: c.startsAt });
+  refresh();
+}
+
+export async function saveMeeting({ googleEventId, meetLink }: Meet, { title, start, end, emails }: Draft) {
+  const user = await requireUser();
+  await db
+    .insert(meetings)
+    .values({ userId: user.id, googleEventId, meetUrl: meetLink, title, startsAt: fromLocal(start.slice(0, 16)), endsAt: fromLocal(end.slice(0, 16)), attendees: emails })
+    .onConflictDoNothing();
+}
+
 export async function whatsappLink(id: number) {
   const { c, s } = await own(id);
   const { t, lang } = await getI18n();
@@ -108,7 +124,7 @@ export async function saveStudent(form: FormData) {
 export async function setActive(id: number, active: boolean) {
   const s = await ownStudent(id);
   await db.update(students).set({ active, scheduledUntil: null }).where(eq(students.id, s.id));
-  if (!active) await db.delete(classes).where(and(futureRegular(s.id), eq(classes.subject, ""), eq(classes.topic, ""), eq(classes.notes, "")));
+  if (!active) await db.delete(classes).where(and(futureRegular(s.id), eq(classes.subject, ""), eq(classes.topic, ""), eq(classes.notes, ""), isNull(classes.meetLink)));
   await log(s.id, active ? "log_activated" : "log_deactivated");
   refresh();
 }
@@ -127,10 +143,10 @@ export async function saveSchedule(form: FormData) {
   await db.update(students).set({ slots, startsOn, minutes, scheduledUntil: null }).where(eq(students.id, s.id));
   await log(s.id, "log_schedule", { slots, start: fromLocal(`${startsOn}T00:00`), minutes });
   await fillSchedules(s.userId);
-  // Planned subjects, topics and notes follow the order of the classes
-  if (removed.some((c) => c.subject || c.topic || c.notes)) {
+  // Planned subjects, topics, notes and Meet links follow the order of the classes
+  if (removed.some((c) => c.subject || c.topic || c.notes || c.meetLink)) {
     const created = await db.select({ id: classes.id }).from(classes).where(future).orderBy(classes.startsAt);
-    await Promise.all(created.slice(0, removed.length).map(({ id }, i) => db.update(classes).set({ subject: removed[i].subject, topic: removed[i].topic, notes: removed[i].notes }).where(eq(classes.id, id))));
+    await Promise.all(created.slice(0, removed.length).map(({ id }, i) => db.update(classes).set({ subject: removed[i].subject, topic: removed[i].topic, notes: removed[i].notes, meetLink: removed[i].meetLink, googleEventId: removed[i].googleEventId }).where(eq(classes.id, id))));
   }
   refresh();
   return [];

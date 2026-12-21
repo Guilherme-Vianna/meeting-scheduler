@@ -63,7 +63,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
         <Link href={link("classes", studentId)} className={pill(view === "classes")}>{t("pastClasses")}</Link>
       </div>
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
-        <Link href={link(view as string)} className={pill(!studentId)}>{t("allStudents")}</Link>
+        <Link href={link(view as string)} className={`shrink-0 ${pill(!studentId)}`}>{t("allStudents")}</Link>
         {studentList.map((s) => <Link key={s.id} href={link(view as string, s.id)} className={`shrink-0 ${pill(studentId === s.id)}`}>{s.name}</Link>)}
       </div>
 

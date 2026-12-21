@@ -1,5 +1,5 @@
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bangers, Bricolage_Grotesque, Comic_Neue, Orbitron, Pacifico, Patrick_Hand, Pixelify_Sans, Plus_Jakarta_Sans, Rye, VT323 } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
 import { LangProvider } from "@/components/i18n";
@@ -7,6 +7,8 @@ import { getI18n } from "@/lib/lang";
 import { funThemes } from "@/lib/themes";
 
 export const metadata: Metadata = { title: "Class Planner" };
+// Lets the bottom bar reach the edge of phones with a home indicator
+export const viewport: Viewport = { viewportFit: "cover" };
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
