@@ -4,24 +4,27 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/bits";
 import { ClassItem } from "@/components/class-item";
-import { Choice, Field, FormModal } from "@/components/ui";
+import { Choice } from "@/components/ui";
+import { WhenModal } from "@/components/when-modal";
 import { addClass } from "../actions";
 import { requireUser } from "@/lib/auth";
 import { classList, fillSchedules } from "@/lib/classes";
 import { classes, db, students } from "@/lib/db";
-import { DAYS, addDays, fromLocal, today, weekday } from "@/lib/time";
+import { getI18n } from "@/lib/lang";
+import { addDays, dayName, fromLocal, monthLabel, today, weekday } from "@/lib/time";
 
 const HOUR = 56;
 
 export default async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   const user = await requireUser();
+  const { t, lang } = await getI18n();
   const now = today();
   const { week } = await searchParams;
   const monday = typeof week === "string" ? week : addDays(now, -((weekday(now) + 6) % 7));
   await fillSchedules(user.id);
   const [list, studentList] = await Promise.all([
     classList(user.id, and(gte(classes.startsAt, fromLocal(`${monday}T00:00`)), lt(classes.startsAt, fromLocal(`${addDays(monday, 7)}T00:00`)))),
-    db.select({ id: students.id, name: students.name }).from(students).where(eq(students.userId, user.id)).orderBy(students.name),
+    db.select({ id: students.id, name: students.name }).from(students).where(and(eq(students.userId, user.id), eq(students.active, true))).orderBy(students.name),
   ]);
 
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(monday, i));
@@ -29,19 +32,18 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const first = Math.min(7, ...hours);
   const last = Math.max(21, ...list.map((c) => Math.ceil(Number(c.local.slice(11, 13)) + (Number(c.local.slice(14, 16)) + c.minutes) / 60)));
   const range = Array.from({ length: last - first }, (_, i) => first + i);
-  const label = new Date(monday).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const label = monthLabel(fromLocal(`${monday}T00:00`), lang);
 
   return (
     <>
-      <PageHeader title={label} subtitle={`${list.length} classes this week`}>
+      <PageHeader title={label} subtitle={t("weekSubtitle", { n: list.length })}>
         <div className="flex items-center gap-2">
-          <Link href={`/calendar?week=${addDays(monday, -7)}`} className={buttonVariants({ variant: "tertiary", isIconOnly: true, size: "sm" })} aria-label="Previous week"><ChevronLeft size={18} /></Link>
-          <Link href="/calendar" className={buttonVariants({ variant: "tertiary", size: "sm" })}>Today</Link>
-          <Link href={`/calendar?week=${addDays(monday, 7)}`} className={buttonVariants({ variant: "tertiary", isIconOnly: true, size: "sm" })} aria-label="Next week"><ChevronRight size={18} /></Link>
-          <FormModal title="New class" trigger="New class" action={addClass} size="sm">
-            <Choice label="Student" name="studentId" options={studentList.map((s) => [s.id, s.name])} />
-            <Field label="When" name="at" type="datetime-local" required />
-          </FormModal>
+          <Link href={`/calendar?week=${addDays(monday, -7)}`} className={buttonVariants({ variant: "tertiary", isIconOnly: true, size: "sm" })} aria-label={t("previousWeek")}><ChevronLeft size={18} /></Link>
+          <Link href="/calendar" className={buttonVariants({ variant: "tertiary", size: "sm" })}>{t("today")}</Link>
+          <Link href={`/calendar?week=${addDays(monday, 7)}`} className={buttonVariants({ variant: "tertiary", isIconOnly: true, size: "sm" })} aria-label={t("nextWeek")}><ChevronRight size={18} /></Link>
+          <WhenModal title={t("newClass")} trigger={t("newClass")} action={addClass}>
+            <Choice label={t("student")} name="studentId" options={studentList.map((s) => [s.id, s.name])} />
+          </WhenModal>
         </div>
       </PageHeader>
 
@@ -51,7 +53,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
             <span />
             {days.map((d) => (
               <div key={d} className={`py-3 text-center ${d === now ? "text-accent" : ""}`}>
-                <p className="text-xs font-medium text-muted uppercase">{DAYS[weekday(d)]}</p>
+                <p className="text-xs font-medium text-muted uppercase">{dayName(weekday(d), lang)}</p>
                 <p className={`mx-auto mt-0.5 grid size-8 place-items-center rounded-full text-lg font-semibold ${d === now ? "bg-accent text-accent-foreground" : ""}`}>{Number(d.slice(8))}</p>
               </div>
             ))}
@@ -68,7 +70,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
                   const top = (Number(c.local.slice(11, 13)) - first + Number(c.local.slice(14, 16)) / 60) * HOUR;
                   return (
                     <div key={c.id} className="absolute inset-x-1" style={{ top, height: (c.minutes / 60) * HOUR - 2 }}>
-                      <ClassItem c={c} calendar />
+                      <ClassItem c={c} variant="week" />
                     </div>
                   );
                 })}

@@ -20,6 +20,7 @@ import {
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { useI18n } from "./i18n";
 
 type FieldProps = { label: string; name: string; type?: string; defaultValue?: string; required?: boolean; multiline?: boolean; placeholder?: string };
 
@@ -27,14 +28,15 @@ export function Field({ label, required, multiline, placeholder, ...props }: Fie
   return (
     <TextField {...props} isRequired={required} className="flex flex-col gap-1.5">
       <Label>{label}</Label>
-      {multiline ? <TextArea rows={6} placeholder={placeholder} /> : <Input placeholder={placeholder} />}
+      {multiline ? <TextArea rows={4} placeholder={placeholder} /> : <Input placeholder={placeholder} />}
     </TextField>
   );
 }
 
 export function Choice({ label, name, options, defaultValue }: { label: string; name: string; options: [number, string][]; defaultValue?: number | null }) {
+  const { t } = useI18n();
   return (
-    <Select name={name} defaultValue={defaultValue ?? undefined} placeholder="None" className="flex flex-col gap-1.5">
+    <Select name={name} defaultValue={defaultValue ?? undefined} placeholder={t("choose")} isRequired className="flex flex-col gap-1.5">
       <Label>{label}</Label>
       <Select.Trigger>
         <Select.Value />
@@ -59,6 +61,7 @@ export function Submit({ children, ...props }: ButtonProps) {
 type ModalProps = { title: string; trigger: ReactNode; action: (form: FormData) => Promise<void>; children: ReactNode; variant?: ButtonProps["variant"]; size?: ButtonProps["size"] };
 
 export function FormModal({ title, trigger, action, children, variant, size }: ModalProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <ModalRoot isOpen={open} onOpenChange={setOpen}>
@@ -70,8 +73,8 @@ export function FormModal({ title, trigger, action, children, variant, size }: M
               <ModalHeader><ModalHeading>{title}</ModalHeading></ModalHeader>
               <ModalBody className="flex flex-col gap-4 py-2">{children}</ModalBody>
               <ModalFooter>
-                <Button slot="close" variant="tertiary">Cancel</Button>
-                <Submit>Save</Submit>
+                <Button slot="close" variant="tertiary">{t("cancel")}</Button>
+                <Submit>{t("save")}</Submit>
               </ModalFooter>
             </form>
           </ModalDialog>

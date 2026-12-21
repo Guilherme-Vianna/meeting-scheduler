@@ -1,6 +1,5 @@
 import { CalendarCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import { Field } from "./ui";
 
 const hues = [25, 60, 145, 200, 260, 320];
 
@@ -46,14 +45,5 @@ export function Section({ title, children, action }: { title: string; children: 
       </div>
       {children}
     </section>
-  );
-}
-
-export function StudentFields({ s }: { s?: { id: number; name: string } }) {
-  return (
-    <>
-      {s && <input type="hidden" name="id" value={s.id} />}
-      <Field label="Name" name="name" defaultValue={s?.name} required />
-    </>
   );
 }

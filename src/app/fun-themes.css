@@ -1,0 +1,236 @@
+/* The repeated selector beats ".dark [data-color]", so the previews in Settings are right in any theme. */
+[data-color="wow"][data-color][data-color] {
+  --font-body: var(--font-comic); --font-heading: var(--font-comic);
+  --accent: oklch(0.55 0.15 50); --accent-deep: oklch(0.62 0.16 70); --accent-foreground: oklch(0.99 0.02 90);
+  --background: oklch(0.94 0.08 92); --surface: oklch(0.985 0.025 92); --foreground: oklch(0.3 0.06 55);
+  --muted: oklch(0.48 0.07 60); --default: oklch(0.93 0.06 90); --border: oklch(0.84 0.09 85); --separator: oklch(0.9 0.06 88);
+}
+[data-color="fine"][data-color][data-color] {
+  --font-body: var(--font-jakarta); --font-heading: var(--font-bangers);
+  --accent: oklch(0.79 0.17 62); --accent-deep: oklch(0.67 0.21 38); --accent-foreground: oklch(0.2 0.05 40);
+  --background: oklch(0.19 0.045 35); --surface: oklch(0.245 0.05 38); --overlay: oklch(0.26 0.05 38); --field-background: oklch(0.29 0.05 40);
+  --foreground: oklch(0.97 0.02 80); --muted: oklch(0.78 0.06 65); --default: oklch(0.32 0.06 38); --border: oklch(0.39 0.08 40); --separator: oklch(0.33 0.06 38);
+}
+[data-color="hacker"][data-color][data-color] {
+  --font-body: var(--font-vt323); --font-heading: var(--font-vt323);
+  --accent: oklch(0.86 0.25 143); --accent-deep: oklch(0.7 0.2 148); --accent-foreground: oklch(0.15 0.04 145);
+  --background: oklch(0.12 0.015 150); --surface: oklch(0.16 0.025 150); --overlay: oklch(0.18 0.03 150); --field-background: oklch(0.21 0.035 150);
+  --foreground: oklch(0.9 0.14 145); --muted: oklch(0.72 0.13 146); --default: oklch(0.25 0.05 148); --border: oklch(0.38 0.09 146); --separator: oklch(0.28 0.06 147);
+}
+[data-color="vapor"][data-color][data-color] {
+  --font-body: var(--font-jakarta); --font-heading: var(--font-orbitron);
+  --accent: oklch(0.78 0.17 345); --accent-deep: oklch(0.8 0.13 215); --accent-foreground: oklch(0.2 0.08 300);
+  --background: oklch(0.2 0.09 295); --surface: oklch(0.255 0.095 298); --overlay: oklch(0.27 0.095 298); --field-background: oklch(0.3 0.1 298);
+  --foreground: oklch(0.97 0.02 320); --muted: oklch(0.8 0.08 315); --default: oklch(0.34 0.11 300); --border: oklch(0.45 0.15 310); --separator: oklch(0.36 0.11 302);
+}
+[data-color="retro"][data-color][data-color] {
+  --font-body: var(--font-pixelify); --font-heading: var(--font-pixelify); --radius: 0rem;
+  --accent: oklch(0.32 0.17 264); --accent-deep: oklch(0.45 0.15 255); --accent-foreground: oklch(1 0 0);
+  --background: oklch(0.71 0.05 195); --surface: oklch(0.84 0.003 260); --overlay: oklch(0.84 0.003 260);
+  --foreground: oklch(0.2 0 0); --muted: oklch(0.34 0.01 260); --default: oklch(0.78 0.004 260); --border: oklch(0.55 0.005 260); --separator: oklch(0.7 0.004 260);
+}
+[data-color="chalk"][data-color][data-color] {
+  --font-body: var(--font-patrick); --font-heading: var(--font-patrick);
+  --accent: oklch(0.88 0.12 95); --accent-deep: oklch(0.82 0.1 60); --accent-foreground: oklch(0.28 0.04 160);
+  --background: oklch(0.31 0.042 162); --surface: oklch(0.35 0.045 162); --overlay: oklch(0.35 0.045 162); --field-background: oklch(0.39 0.045 162);
+  --foreground: oklch(0.97 0.01 100); --muted: oklch(0.83 0.03 140); --default: oklch(0.42 0.045 162); --border: oklch(0.62 0.03 155); --separator: oklch(0.47 0.04 160);
+}
+[data-color="virginia"][data-color][data-color] {
+  --font-body: var(--font-jakarta); --font-heading: var(--font-pacifico);
+  --accent: oklch(0.57 0.23 358); --accent-deep: oklch(0.72 0.17 350); --accent-foreground: oklch(1 0 0);
+  --background: oklch(0.945 0.035 350); --surface: oklch(0.99 0.008 350); --foreground: oklch(0.28 0.08 355);
+  --muted: oklch(0.49 0.09 355); --default: oklch(0.93 0.04 350); --border: oklch(0.86 0.07 350); --separator: oklch(0.91 0.045 350);
+}
+[data-color="castela"][data-color][data-color] {
+  --font-body: var(--font-jakarta); --font-heading: var(--font-rye);
+  --accent: oklch(0.77 0.15 350); --accent-deep: oklch(0.66 0.13 55); --accent-foreground: oklch(0.2 0.05 30);
+  --background: oklch(0.2 0.035 45); --surface: oklch(0.27 0.045 48); --overlay: oklch(0.28 0.045 48); --field-background: oklch(0.32 0.045 50);
+  --foreground: oklch(0.96 0.02 80); --muted: oklch(0.79 0.05 70); --default: oklch(0.35 0.05 50); --border: oklch(0.47 0.07 55); --separator: oklch(0.37 0.05 50);
+}
+[data-color="aura"][data-color][data-color] {
+  --font-body: var(--font-jakarta); --font-heading: var(--font-bangers);
+  --accent: oklch(0.85 0.17 92); --accent-deep: oklch(0.62 0.24 300); --accent-foreground: oklch(0.2 0.06 290);
+  --background: oklch(0.16 0.05 285); --surface: oklch(0.22 0.065 287); --overlay: oklch(0.24 0.065 287); --field-background: oklch(0.28 0.07 288);
+  --foreground: oklch(0.97 0.015 290); --muted: oklch(0.78 0.06 290); --default: oklch(0.31 0.08 288); --border: oklch(0.42 0.13 295); --separator: oklch(0.33 0.09 290);
+}
+
+/* Effects sit behind the page (::before) or over it (::after) and never catch clicks. */
+html:is([data-color="wow"], [data-color="fine"], [data-color="hacker"], [data-color="vapor"], [data-color="retro"], [data-color="chalk"], [data-color="virginia"], [data-color="castela"], [data-color="aura"]) body::before,
+html:is([data-color="hacker"], [data-color="virginia"], [data-color="castela"], [data-color="aura"]) body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Much wow: comic words drifting around */
+html[data-color="wow"] body::before {
+  inset: -480px 0 0 -480px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' font-family='Comic Sans MS,Comic Neue,sans-serif' font-weight='bold' font-size='26' opacity='.5'%3E%3Ctext x='30' y='70' fill='%23e0457b' transform='rotate(-8 30 70)'%3Ewow%3C/text%3E%3Ctext x='230' y='110' fill='%231f8fd6'%3Emuch class%3C/text%3E%3Ctext x='60' y='220' fill='%2317a05d' transform='rotate(6 60 220)'%3Eso english%3C/text%3E%3Ctext x='280' y='270' fill='%239347d1' transform='rotate(-5 280 270)'%3Every verb%3C/text%3E%3Ctext x='40' y='380' fill='%23e07b1a'%3Esuch teacher%3C/text%3E%3Ctext x='230' y='425' fill='%23e0457b' transform='rotate(7 230 425)'%3Emany homework%3C/text%3E%3C/svg%3E");
+  animation: drift 40s linear infinite;
+}
+@keyframes drift { to { transform: translate(480px, 480px); } }
+
+/* This is fine: the room is on fire */
+html[data-color="fine"] body::before {
+  inset: auto -5% 0;
+  height: 45vh;
+  background:
+    radial-gradient(ellipse 14% 75% at 12% 100%, oklch(0.75 0.19 60 / 0.65), transparent 70%),
+    radial-gradient(ellipse 18% 95% at 34% 100%, oklch(0.62 0.22 35 / 0.6), transparent 70%),
+    radial-gradient(ellipse 13% 65% at 55% 100%, oklch(0.8 0.17 75 / 0.6), transparent 70%),
+    radial-gradient(ellipse 18% 100% at 75% 100%, oklch(0.62 0.22 35 / 0.6), transparent 70%),
+    radial-gradient(ellipse 14% 70% at 93% 100%, oklch(0.75 0.19 60 / 0.65), transparent 70%);
+  transform-origin: bottom;
+  animation: flames 1.6s ease-in-out infinite alternate;
+}
+@keyframes flames {
+  25% { transform: scaleY(1.12) skewX(2deg); }
+  50% { transform: scaleY(0.92) skewX(-2deg); }
+  75% { transform: scaleY(1.18) skewX(1deg); }
+  to { transform: scaleY(1) skewX(-1deg); }
+}
+html[data-color="fine"] h1 { letter-spacing: 0.03em; }
+html[data-color="fine"] h1::after { content: " ☕🔥"; }
+
+/* Hacker: falling digits and an old monitor */
+html[data-color="hacker"] body { font-size-adjust: 0.48; }
+html[data-color="hacker"] body::before {
+  inset: -360px 0 0;
+  opacity: 0.16;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='360' font-family='monospace' font-size='16' fill='%2333ff66'%3E%3Cg writing-mode='vertical-rl'%3E%3Ctext x='15' y='0'%3E1001 0110 1100%3C/text%3E%3Ctext x='65' y='120'%3E0x2A TO BE 01%3C/text%3E%3Ctext x='115' y='40'%3E01 VERB 1101%3C/text%3E%3Ctext x='165' y='170'%3E1110 0101 11%3C/text%3E%3Ctext x='215' y='70'%3ESUDO TEACH 1%3C/text%3E%3C/g%3E%3C/svg%3E");
+  animation: rain 9s linear infinite;
+}
+@keyframes rain { to { transform: translateY(360px); } }
+html[data-color="hacker"] body::after {
+  inset: 0;
+  z-index: 100;
+  background: repeating-linear-gradient(transparent 0 2px, oklch(0 0 0 / 0.18) 2px 4px);
+}
+html[data-color="hacker"] :is(h1, h2) { text-shadow: 0 0 10px var(--accent); }
+html[data-color="hacker"] h1::after { content: "_"; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Aesthetic: neon grid running to the horizon */
+html[data-color="vapor"] body::before {
+  inset: 45% -60% -20%;
+  background:
+    linear-gradient(var(--background), transparent 60%),
+    repeating-linear-gradient(90deg, oklch(0.78 0.17 345 / 0.55) 0 2px, transparent 2px 80px),
+    repeating-linear-gradient(oklch(0.8 0.13 215 / 0.55) 0 2px, transparent 2px 80px);
+  background-size: auto, auto, 100% 80px;
+  transform: perspective(420px) rotateX(60deg);
+  transform-origin: top;
+  animation: grid 3s linear infinite;
+}
+@keyframes grid { to { background-position: 0 0, 0 0, 0 80px; } }
+html[data-color="vapor"] h1 { letter-spacing: 0.08em; text-shadow: 2px 2px 0 oklch(0.6 0.22 345), -2px -1px 0 oklch(0.6 0.14 215); }
+
+/* Since 1995: bevels, title bars and a floppy that never quite hits the corner */
+html[data-color="retro"] :is(.card, .button, .modal__dialog) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #333, inset 2px 2px 0 #dfdfdf, inset -2px -2px 0 #808080;
+}
+html[data-color="retro"] .button:active { box-shadow: inset 1px 1px 0 #333, inset -1px -1px 0 #fff; }
+html[data-color="retro"] h1 { padding: 0.15em 0.4em; color: #fff; background: linear-gradient(90deg, #000080, #1084d0); }
+html[data-color="retro"] :is(header p, h2) { color: var(--foreground); }
+html[data-color="retro"] body::before {
+  content: "💾";
+  font-size: 56px;
+  line-height: 64px;
+  width: 64px;
+  height: 64px;
+  top: 0;
+  left: 0;
+  animation: bounce-x 11s linear infinite alternate, bounce-y 7s linear infinite alternate;
+}
+@keyframes bounce-x { to { left: calc(100vw - 64px); } }
+@keyframes bounce-y { to { top: calc(100vh - 64px); } }
+
+/* Chalkboard: grammar notes nobody wiped off */
+html[data-color="chalk"] body::before {
+  inset: 0;
+  opacity: 0.13;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='460' font-family='Comic Sans MS,sans-serif' font-size='24' fill='white'%3E%3Ctext x='30' y='60' transform='rotate(-4 30 60)'%3Ethere / their / they%E2%80%99re%3C/text%3E%3Ctext x='330' y='130'%3Eyour %E2%89%A0 you%E2%80%99re%3C/text%3E%3Ctext x='60' y='210' transform='rotate(3 60 210)'%3Ego, went, gone%3C/text%3E%3Ctext x='300' y='290' transform='rotate(-3 300 290)'%3EI have 20 years (no!)%3C/text%3E%3Ctext x='40' y='380'%3Ethe book is on the table%3C/text%3E%3Cpath d='M320 345q60 12 200-4' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E");
+}
+html[data-color="chalk"] .card { border: 2px dashed var(--border); }
+html[data-color="chalk"] body { font-size-adjust: 0.5; }
+
+/* Virginia: lip gloss, perfume and a lot of sparkle */
+html[data-color="virginia"] body::before {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cg fill='%23f25c9f'%3E%3Cpath id='s' d='M60 30q4 26 30 30q-26 4-30 30q-4-26-30-30q26-4 30-30z'/%3E%3Cuse href='%23s' x='270' y='50'/%3E%3Cuse href='%23s' x='110' y='270'/%3E%3C/g%3E%3Cg font-size='34'%3E%3Ctext x='190' y='80'%3E💄%3C/text%3E%3Ctext x='50' y='220'%3E💖%3C/text%3E%3Ctext x='250' y='250'%3E🌸%3C/text%3E%3Ctext x='320' y='380'%3E💋%3C/text%3E%3C/g%3E%3C/svg%3E");
+  animation: sparkle 3s ease-in-out infinite alternate;
+}
+@keyframes sparkle { from { opacity: 0.18; } to { opacity: 0.5; } }
+html[data-color="virginia"] .button--primary { background-image: linear-gradient(oklch(1 0 0 / 0.2), transparent 50%); }
+html[data-color="virginia"] body::after {
+  right: 1rem;
+  bottom: 5rem;
+  width: 329px;
+  height: 192px;
+  background: url("./photos/virginia.webp") center / contain no-repeat;
+}
+html:is([data-color="virginia"], [data-color="castela"]) h1 { display: flex; align-items: center; }
+html:is([data-color="virginia"], [data-color="castela"]) h1::after {
+  content: "";
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  margin-left: 0.4em;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: url("./photos/virginia-face.webp") center / cover;
+}
+html[data-color="castela"] h1::after { background-image: url("./photos/castela-face.webp"); }
+
+/* Ana Castela: stitched leather and a horse crossing the farm at night */
+html[data-color="castela"] body::before {
+  inset: auto 0 0;
+  height: 30vh;
+  min-height: 290px;
+  background:
+    url("./photos/castela.webp") right 1rem top / 329px no-repeat,
+    radial-gradient(ellipse 60% 55% at 20% 100%, oklch(0.31 0.06 140), transparent 100%),
+    radial-gradient(ellipse 70% 40% at 80% 100%, oklch(0.28 0.055 140), transparent 100%),
+    linear-gradient(transparent, oklch(0.5 0.14 350 / 0.4));
+}
+html[data-color="castela"] body::after {
+  content: "🐎";
+  font-size: 52px;
+  line-height: 1;
+  right: -80px;
+  bottom: 5rem;
+  animation: gallop 14s linear infinite;
+}
+@keyframes gallop { to { transform: translateX(calc(-100vw - 160px)); } }
+html[data-color="castela"] .card { outline: 2px dashed var(--border); outline-offset: -6px; }
+
+/* Aura farming: points floating up while the 67 rocks from side to side */
+html[data-color="aura"] body::before {
+  inset: 0 0 -400px;
+  opacity: 0.35;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='400' font-family='Impact,sans-serif' font-size='26' fill='%23ffd23f'%3E%3Ctext x='30' y='60'%3E%2B67 aura%3C/text%3E%3Ctext x='260' y='130' fill='%23b06bff'%3E%2B6700 aura%3C/text%3E%3Ctext x='90' y='230'%3E🗿%3C/text%3E%3Ctext x='270' y='290'%3Esix seven%3C/text%3E%3Ctext x='50' y='360' fill='%23b06bff'%3E%2B670 aura%3C/text%3E%3C/svg%3E");
+  animation: rise 14s linear infinite;
+}
+@keyframes rise { to { transform: translateY(-400px); } }
+html[data-color="aura"] body::after {
+  content: "67";
+  font: 240px/1 var(--font-bangers);
+  right: 3rem;
+  bottom: 5rem;
+  color: oklch(0.85 0.17 92 / 0.5);
+  text-shadow: 0 0 50px oklch(0.62 0.24 300);
+  animation: six-seven 0.8s ease-in-out infinite alternate;
+}
+@keyframes six-seven { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+html[data-color="aura"] .button--primary { box-shadow: 0 0 18px var(--accent-deep); }
+html[data-color="aura"] h1 { letter-spacing: 0.03em; }
+html[data-color="aura"] h1::after { content: " +67"; color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  h1::after { animation: none !important; }
+}

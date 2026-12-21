@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@heroui/styles";
+@import "./fun-themes.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -16,6 +17,8 @@
 
 :root,
 [data-color] {
+  --font-body: var(--font-jakarta);
+  --font-heading: var(--font-bricolage);
   --accent: oklch(var(--l) var(--c) var(--h));
   --accent-deep: oklch(calc(var(--l) - 0.1) var(--c) calc(var(--h) - 14));
   --accent-foreground: oklch(0.99 0.005 var(--h));

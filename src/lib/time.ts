@@ -1,7 +1,7 @@
-export const TZ = process.env.APP_TIMEZONE ?? "America/Sao_Paulo";
-export const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+import { locales, type Lang } from "./i18n";
 
-const format = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, ...o }).format(d);
+export const TZ = process.env.APP_TIMEZONE ?? "America/Sao_Paulo";
+
 const parts = (d: Date) =>
   Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -24,7 +24,13 @@ export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n 
 export const weekday = (day: string) => new Date(day).getUTCDay();
 export const today = () => local(new Date()).slice(0, 10);
 
-export const time = (d: Date) => format(d, { hour: "2-digit", minute: "2-digit" });
-export const dayLabel = (d: Date) => format(d, { weekday: "short", day: "numeric", month: "short" });
-export const when = (d: Date) => `${dayLabel(d)} · ${time(d)}`;
-export const monthLabel = (d: Date) => format(d, { month: "long", year: "numeric" });
+const format = (d: Date, lang: Lang, o: Intl.DateTimeFormatOptions) => {
+  const s = new Intl.DateTimeFormat(locales[lang], { timeZone: TZ, ...o }).format(d).replace(/\.|-feira/g, "");
+  return s[0].toUpperCase() + s.slice(1);
+};
+
+export const time = (d: Date) => local(d).slice(11);
+export const dayName = (day: number, lang: Lang, length: "short" | "long" = "short") => format(new Date(Date.UTC(2023, 0, 1 + day)), lang, { weekday: length, timeZone: "UTC" });
+export const dayLabel = (d: Date, lang: Lang) => `${format(d, lang, { weekday: "short" })} ${format(d, lang, { day: "numeric" })} ${format(d, lang, { month: "short" })}`;
+export const when = (d: Date, lang: Lang) => `${dayLabel(d, lang)} · ${time(d)}`;
+export const monthLabel = (d: Date, lang: Lang) => format(d, lang, { month: "long", year: "numeric" });

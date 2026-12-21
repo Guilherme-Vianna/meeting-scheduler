@@ -31,9 +31,10 @@ export const students = pgTable("students", {
   slots: jsonb().$type<Slot[]>().notNull().default([]),
   minutes: integer().notNull().default(60),
   scheduledUntil: date({ mode: "string" }),
+  active: boolean().notNull().default(true),
 });
 
-export type Status = "scheduled" | "done" | "missed" | "lost";
+export type Status = "scheduled" | "done" | "missed" | "makeup";
 
 export const classes = pgTable("classes", {
   id: serial().primaryKey(),
@@ -43,6 +44,9 @@ export const classes = pgTable("classes", {
   status: text().$type<Status>().notNull().default("scheduled"),
   regular: boolean().notNull().default(true),
   makeupOf: integer(),
+  subject: text().notNull().default(""),
+  topic: text().notNull().default(""),
+  notes: text().notNull().default(""),
   movedFrom: timestamp({ withTimezone: true }),
 });
 
