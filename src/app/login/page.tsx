@@ -1,4 +1,5 @@
 import { CardContent, CardRoot } from "@heroui/react";
+import { Logo } from "@/components/bits";
 import { Field, Submit } from "@/components/ui";
 import { login } from "./actions";
 
@@ -10,11 +11,11 @@ const errors: Record<string, string> = {
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;
   return (
-    <main className="grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_at_top,var(--color-accent)/0.18,transparent_60%)] p-4">
+    <main className="grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_60%)] p-4">
       <CardRoot className="w-full max-w-sm">
         <CardContent className="p-8">
-          <p className="text-2xl font-bold tracking-tight">Class<span className="text-accent">Planner</span></p>
-          <p className="mb-6 text-muted">Log in to plan your classes.</p>
+          <Logo />
+          <p className="mt-3 mb-6 text-muted">Log in to plan your classes.</p>
           <form action={login} className="flex flex-col gap-4">
             <Field label="Email" name="email" type="email" required />
             <Field label="Password" name="password" type="password" required />

@@ -1,10 +1,10 @@
 "use client";
 
 import { Button, Chip, Input, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalHeader, ModalHeading, ModalRoot, ModalTrigger, Separator } from "@heroui/react";
-import { Check, Clock, MessageCircle, MoveRight, RotateCcw, UserX, Video } from "lucide-react";
+import { Check, Clock, MessageCircle, MoveRight, RotateCcw, UserX } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { meetLink, reschedule, setStatus, setSubject, whatsappLink } from "@/app/(app)/actions";
+import { reschedule, setStatus, whatsappLink } from "@/app/(app)/actions";
 import type { ClassView } from "@/lib/classes";
 import type { Status } from "@/lib/db";
 import { Submit } from "./ui";
@@ -21,11 +21,10 @@ export function StatusChip({ status }: { status: Status }) {
   return <Chip size="sm" color={color} variant="soft">{label}</Chip>;
 }
 
-async function openTab(get: () => Promise<string | null>) {
+async function openTab(get: () => Promise<string>) {
   const tab = window.open("", "_blank");
   const url = await get();
-  if (url && tab) tab.location.href = url;
-  else tab?.close();
+  if (tab) tab.location.href = url;
 }
 
 export function ShareButton({ id, compact }: { id: number; compact?: boolean }) {
@@ -46,7 +45,7 @@ export function DoneButton({ id }: { id: number }) {
   );
 }
 
-export function ClassItem({ c, google, calendar }: { c: ClassView; google: boolean; calendar?: boolean }) {
+export function ClassItem({ c, calendar }: { c: ClassView; calendar?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const act = (status: Status) => start(async () => { await setStatus(c.id, status); setOpen(false); });
@@ -56,21 +55,21 @@ export function ClassItem({ c, google, calendar }: { c: ClassView; google: boole
       <ModalTrigger
         className={
           calendar
-            ? `block h-full w-full overflow-hidden rounded-lg border-l-4 px-2 py-1 text-xs transition hover:brightness-95 ${c.status === "done" ? "border-success bg-success/10" : c.status === "scheduled" ? "border-accent bg-accent/12" : "border-warning bg-warning/12 line-through"}`
+            ? `block h-full w-full overflow-hidden rounded-lg border-l-4 px-2 py-1 text-xs transition hover:brightness-95 ${c.status === "done" ? "border-success bg-success/10" : c.status === "scheduled" ? "border-accent bg-accent-soft" : "border-warning bg-warning/12 line-through"}`
             : "flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg py-1 outline-none"
         }
       >
         {calendar ? (
           <>
             <p className="truncate font-semibold">{c.student}</p>
-            <p className="truncate text-muted">{c.subject || c.time}</p>
+            <p className="truncate text-muted">{c.time}</p>
           </>
         ) : (
           <>
             <span className="w-14 shrink-0 text-sm font-medium tabular-nums">{c.time.split("–")[0]}</span>
             <span className="min-w-0">
               <span className="block truncate font-semibold">{c.student}</span>
-              <span className="block truncate text-sm text-muted">{c.subject || "No subject yet"}</span>
+              <span className="block truncate text-sm text-muted">{c.minutes} min</span>
             </span>
           </>
         )}
@@ -89,16 +88,7 @@ export function ClassItem({ c, google, calendar }: { c: ClassView; google: boole
             </ModalHeader>
             <ModalBody className="flex flex-col gap-5 pb-2">
               <div className="flex flex-wrap gap-2">
-                {c.meetLink ? (
-                  <a href={c.meetLink} target="_blank" className="button button--secondary button--sm"><Video size={16} /> Open Meet</a>
-                ) : (
-                  google && <Button size="sm" variant="secondary" onPress={() => openTab(() => meetLink(c.id))}><Video size={16} /> Create Meet</Button>
-                )}
                 <ShareButton id={c.id} />
-              </div>
-              {!google && !c.meetLink && <p className="-mt-3 text-xs text-muted">Connect Google in Settings to create Meet links.</p>}
-
-              <div className="flex flex-wrap gap-2">
                 {c.status === "scheduled" ? (
                   <>
                     <Button size="sm" isPending={pending} onPress={() => act("done")}><Check size={16} /> Mark as done</Button>
@@ -120,14 +110,6 @@ export function ClassItem({ c, google, calendar }: { c: ClassView; google: boole
                   <Input type="datetime-local" name="at" defaultValue={c.local} required />
                 </label>
                 <Submit variant="secondary"><MoveRight size={16} /> Move</Submit>
-              </form>
-              <form action={setSubject} className="flex items-end gap-2">
-                <input type="hidden" name="id" value={c.id} />
-                <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium">
-                  Subject
-                  <Input name="subject" defaultValue={c.subject} placeholder="e.g. Past simple" />
-                </label>
-                <Submit variant="secondary">Save</Submit>
               </form>
               <Link href={`/students/${c.studentId}`} className="text-sm font-medium text-accent">Open student →</Link>
             </ModalBody>

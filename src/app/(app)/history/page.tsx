@@ -22,7 +22,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
   ]);
   const days = Object.entries(Object.groupBy(activity, (a) => dayLabel(a.log.at)));
   const link = (v?: string, s?: number) => `/history?${new URLSearchParams({ ...(v && { view: v }), ...(s && { student: String(s) }) })}`;
-  const pill = (active: boolean) => `rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-foreground text-background" : "bg-default text-muted hover:text-foreground"}`;
+  const pill = (active: boolean) => `rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-accent text-accent-foreground" : "bg-default text-muted hover:text-foreground"}`;
 
   return (
     <>
@@ -41,14 +41,13 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
           <CardContent className="overflow-x-auto p-0">
             <table className="w-full text-sm">
               <thead className="text-left text-muted">
-                <tr className="border-b border-border"><th className="p-3 font-medium">Date</th><th className="p-3 font-medium">Student</th><th className="p-3 font-medium">Subject</th><th className="p-3 font-medium">Status</th></tr>
+                <tr className="border-b border-border"><th className="p-3 font-medium">Date</th><th className="p-3 font-medium">Student</th><th className="p-3 font-medium">Status</th></tr>
               </thead>
               <tbody>
                 {past.reverse().map((c) => (
                   <tr key={c.id} className="border-b border-separator last:border-0">
                     <td className="p-3 whitespace-nowrap">{c.day} · {c.time}{c.movedFrom && <span className="block text-xs text-muted">moved from {c.movedFrom}</span>}</td>
-                    <td className="p-3 font-medium whitespace-nowrap">{c.student}</td>
-                    <td className="p-3 text-muted">{c.subject || "—"}{c.makeupOf && " (make-up)"}</td>
+                    <td className="p-3 font-medium whitespace-nowrap">{c.student}{c.makeupOf && <span className="font-normal text-muted"> (make-up)</span>}</td>
                     <td className="p-3"><StatusChip status={c.status} /></td>
                   </tr>
                 ))}

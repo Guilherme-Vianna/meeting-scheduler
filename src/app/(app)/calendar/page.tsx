@@ -41,13 +41,12 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
           <FormModal title="New class" trigger="New class" action={addClass} size="sm">
             <Choice label="Student" name="studentId" options={studentList.map((s) => [s.id, s.name])} />
             <Field label="When" name="at" type="datetime-local" required />
-            <Field label="Subject" name="subject" />
           </FormModal>
         </div>
       </PageHeader>
 
       <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <div className="min-w-[760px] rounded-2xl border border-border bg-surface">
+        <div className="min-w-[760px] overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="grid grid-cols-[48px_repeat(7,1fr)] border-b border-border">
             <span />
             {days.map((d) => (
@@ -69,7 +68,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
                   const top = (Number(c.local.slice(11, 13)) - first + Number(c.local.slice(14, 16)) / 60) * HOUR;
                   return (
                     <div key={c.id} className="absolute inset-x-1" style={{ top, height: (c.minutes / 60) * HOUR - 2 }}>
-                      <ClassItem c={c} google={Boolean(user.google)} calendar />
+                      <ClassItem c={c} calendar />
                     </div>
                   );
                 })}
