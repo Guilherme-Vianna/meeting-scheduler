@@ -19,4 +19,12 @@ export const loginFailures = pgTable("login_failures", {
   at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+export const students = pgTable("students", {
+  id: serial().primaryKey(),
+  userId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text().notNull(),
+  email: text().notNull(),
+  phone: text().notNull(),
+});
+
 export const db = drizzle(process.env.DATABASE_URL!, { casing: "snake_case" });
