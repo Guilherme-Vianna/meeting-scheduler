@@ -7,7 +7,7 @@ export async function currentUser() {
   const token = (await cookies()).get("session")?.value;
   if (!token) return null;
   const [user] = await db
-    .select({ id: users.id, name: users.name, email: users.email })
+    .select({ id: users.id, name: users.name, email: users.email, google: users.googleToken })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(eq(sessions.token, token));

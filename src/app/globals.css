@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --accent: oklch(0.64 0.17 42);
+  --accent-foreground: oklch(0.99 0.01 80);
+  --background: oklch(0.978 0.006 85);
+  --surface: oklch(1 0 0);
+  --border: oklch(0.92 0.008 80);
+  --separator: oklch(0.93 0.008 80);
+  --radius: 0.75rem;
+}
+
+.dark {
+  --accent: oklch(0.72 0.15 48);
+  --accent-foreground: oklch(0.2 0.02 50);
+  --background: oklch(0.17 0.006 60);
+  --surface: oklch(0.215 0.007 60);
+  --border: oklch(0.3 0.008 60);
+  --separator: oklch(0.28 0.008 60);
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+}
+
+body {
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
