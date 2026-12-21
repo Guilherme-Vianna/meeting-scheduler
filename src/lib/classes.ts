@@ -104,7 +104,6 @@ export async function classList(userId: number, where?: SQL) {
   const now = Date.now();
   return rows.map(({ c, student, email }) => ({
     id: c.id,
-    userId,
     studentId: c.studentId,
     student,
     email,
@@ -115,6 +114,7 @@ export async function classList(userId: number, where?: SQL) {
     topic: c.topic,
     notes: c.notes,
     meetLink: c.meetLink,
+    googleEventId: c.googleEventId,
     startsAt: c.startsAt,
     local: local(c.startsAt),
     day: dayLabel(c.startsAt, lang),

@@ -4,6 +4,9 @@ const draft = { title: "Aula", start: "2026-12-23T14:00:00", end: "2026-12-23T15
 const link = "https://meet.google.com/abc-defg-hij";
 const reply = (status: number, body: object = {}) => new Response(JSON.stringify(body), { status });
 const popup = vi.fn();
+const revoke = vi.fn();
+const me = "prof@exemplo.com";
+const account = (email = me) => fetchMock.mockResolvedValueOnce(reply(200, { email }));
 const fetchMock = vi.fn<typeof fetch>();
 const calls = () => fetchMock.mock.calls.map(([url, init]) => `${init!.method} ${String(url).split("/events")[1]}`);
 const options = "?conferenceDataVersion=1&sendUpdates=all";
@@ -11,7 +14,7 @@ const options = "?conferenceDataVersion=1&sendUpdates=all";
 type Config = { callback: (r: object) => void; error_callback: (e: object) => void };
 function google(answer: (c: Config) => void, granted = true) {
   popup.mockReset();
-  vi.stubGlobal("window", { google: { accounts: { oauth2: { initTokenClient: (c: Config) => ({ requestAccessToken: () => { popup(); answer(c); } }), hasGrantedAllScopes: () => granted } } } });
+  vi.stubGlobal("window", { google: { accounts: { oauth2: { initTokenClient: (c: Config) => ({ requestAccessToken: () => { popup(c); answer(c); } }), revoke, hasGrantedAllScopes: () => granted } } } });
 }
 const allow = (c: Config) => c.callback({ access_token: "tok", expires_in: "3600" });
 
@@ -27,21 +30,39 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 test("opens the popup in the click itself and reuses the token until it expires", async () => {
   google(allow);
-  const first = lib.authorize(1);
+  account();
+  const first = lib.authorize(1, null);
   expect(popup).toHaveBeenCalledTimes(1);
-  expect(await first).toBe("tok");
-  await lib.authorize(1);
+  expect(popup.mock.calls[0][0]).toMatchObject({ prompt: "select_account" });
+  expect(await first).toEqual({ accessToken: "tok", email: me });
+  await lib.authorize(1, me);
   expect(popup).toHaveBeenCalledTimes(1);
   vi.advanceTimersByTime(3600_000);
-  await lib.authorize(1);
+  account();
+  await lib.authorize(1, me);
   expect(popup).toHaveBeenCalledTimes(2);
+  expect(popup.mock.calls[1][0]).toMatchObject({ login_hint: me });
 });
 
 test("another app user never gets the previous user's token", async () => {
   google(allow);
-  await lib.authorize(1);
-  await lib.authorize(2);
+  account();
+  await lib.authorize(1, me);
+  account();
+  await lib.authorize(2, me);
   expect(popup).toHaveBeenCalledTimes(2);
+});
+
+test("another Google account is refused, unless changing it", async () => {
+  google(allow);
+  account("outra@exemplo.com");
+  await expect(lib.authorize(1, me)).rejects.toMatchObject({ key: "meet_otherAccount" });
+  expect(lib.hasToken(1, "outra@exemplo.com")).toBe(false);
+  account("outra@exemplo.com");
+  expect((await lib.authorize(1, me, true)).email).toBe("outra@exemplo.com");
+  lib.signOut();
+  expect(revoke).toHaveBeenCalledWith("tok");
+  expect(lib.hasToken(1, "outra@exemplo.com")).toBe(false);
 });
 
 test.each([
@@ -52,7 +73,7 @@ test.each([
   ["meet_failed", (c: Config) => c.callback({ error: "server_error" }), true],
 ])("authorization error: %s", async (key, answer, granted) => {
   google(answer, granted);
-  await expect(lib.authorize(1)).rejects.toMatchObject({ key });
+  await expect(lib.authorize(1, me)).rejects.toMatchObject({ key });
 });
 
 test("creates the event with Meet and invitations", async () => {
@@ -87,10 +108,12 @@ test("waits for a pending conference, up to a limit", async () => {
 
 test("401 forgets the token, so the next click authorizes again", async () => {
   google(allow);
-  await lib.authorize(1);
+  account();
+  await lib.authorize(1, me);
   fetchMock.mockResolvedValueOnce(reply(401));
   await expect(lib.createMeeting("tok", "id1", draft)).rejects.toMatchObject({ key: "meet_expired" });
-  await lib.authorize(1);
+  account();
+  await lib.authorize(1, me);
   expect(popup).toHaveBeenCalledTimes(2);
 });
 
@@ -108,4 +131,22 @@ test("trying again uses the event that already exists, updated if the form chang
   fetchMock.mockReset().mockResolvedValueOnce(reply(409)).mockResolvedValueOnce(reply(200, { hangoutLink: link }));
   await lib.createMeeting("tok", "id1", draft, true);
   expect(calls()).toEqual([`POST ${options}`, `PATCH /id1${options}`]);
+});
+
+test("sync creates, updates and deletes the event", async () => {
+  fetchMock.mockResolvedValueOnce(reply(200));
+  await lib.syncEvent("tok", "id1", draft, "", true);
+  expect(calls()).toEqual(["POST ?sendUpdates=all"]);
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]!.body)).attendees).toEqual([{ email: "aluno@exemplo.com" }]);
+
+  const guests = [{ email: "antigo@exemplo.com" }, { email: "mae@exemplo.com", responseStatus: "accepted" }];
+  fetchMock.mockReset().mockResolvedValueOnce(reply(409)).mockResolvedValueOnce(reply(200, { attendees: guests })).mockResolvedValueOnce(reply(200));
+  await lib.syncEvent("tok", "id1", draft, "Antigo@exemplo.com", false);
+  expect(calls()).toEqual(["POST ?sendUpdates=none", "GET /id1", "PATCH /id1?sendUpdates=none"]);
+  expect(JSON.parse(String(fetchMock.mock.calls[2][1]!.body))).toMatchObject({ status: "confirmed", summary: "Aula", attendees: [guests[1], { email: "aluno@exemplo.com" }] });
+
+  fetchMock.mockReset().mockResolvedValueOnce(reply(410)).mockResolvedValueOnce(reply(500));
+  await lib.syncEvent("tok", "id1", null, "", true);
+  expect(calls()).toEqual(["DELETE /id1?sendUpdates=all"]);
+  await expect(lib.syncEvent("tok", "id1", null, "", true)).rejects.toMatchObject({ key: "meet_failed" });
 });

@@ -3,12 +3,12 @@
 import { Button, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFooter, ModalHeader, ModalHeading, ModalRoot } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { Check, Copy, MessageCircle, Video } from "lucide-react";
-import Script from "next/script";
 import { useState } from "react";
 import { saveClassMeet, saveMeeting } from "@/app/(app)/actions";
 import type { ClassView } from "@/lib/classes";
-import { authorize, createMeeting, MeetError, type Draft, type Meet } from "@/lib/google-meet";
+import { createMeeting, MeetError, type Draft, type Meet } from "@/lib/google-meet";
 import type { Key } from "@/lib/i18n";
+import { useGoogle } from "./google-account";
 import { useI18n } from "./i18n";
 import { Field } from "./ui";
 import { DayCalendar, TimeInput } from "./when-modal";
@@ -38,9 +38,9 @@ export function ShareCalendar({ path, phone }: { path: string; phone: string }) 
 }
 
 // Creates the event in the user's Google Calendar, then saves it in the app. Saving again never creates another event.
-function useMeet(userId: number, save: (meet: Meet, draft: Draft) => Promise<void>) {
+function useMeet(save: (meet: Meet, draft: Draft) => Promise<void>, eventId?: string) {
   const { t } = useI18n();
-  const [ready, setReady] = useState(false);
+  const { ready, scriptError, connect } = useGoogle();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Key>();
   const [attempt, setAttempt] = useState<{ id: string; sent: string }>();
@@ -60,9 +60,10 @@ function useMeet(userId: number, save: (meet: Meet, draft: Draft) => Promise<voi
     run(async () => {
       setError(undefined);
       try {
-        const accessToken = await authorize(userId);
+        const accessToken = await connect();
         const sent = JSON.stringify(draft);
-        const current = attempt ?? { id: crypto.randomUUID().replaceAll("-", ""), sent };
+        // A class may already have its event in Google: an empty `sent` updates it
+        const current = attempt ?? (eventId ? { id: eventId, sent: "" } : { id: crypto.randomUUID().replaceAll("-", ""), sent });
         setAttempt(current);
         const meet = await createMeeting(accessToken, current.id, draft, current.sent !== sent);
         setCreated({ meet, draft });
@@ -82,7 +83,7 @@ function useMeet(userId: number, save: (meet: Meet, draft: Draft) => Promise<voi
     reset: () => { setError(undefined); setAttempt(undefined); setCreated(undefined); },
     status: (
       <>
-        <Script src="https://accounts.google.com/gsi/client" onReady={() => setReady(true)} onError={() => setError("meet_script")} />
+        {scriptError && <p role="alert" className="rounded-lg bg-danger/12 p-3 text-sm text-danger">{t("meet_script")}</p>}
         {created && (
           <div className="flex flex-wrap items-center gap-2">
             <a href={created.meet.meetLink} target="_blank" rel="noreferrer" className="text-sm font-medium wrap-anywhere text-accent">{created.meet.meetLink}</a>
@@ -125,7 +126,7 @@ export function GiveClass({ c }: { c: ClassView }) {
 
 export function ClassMeet({ c }: { c: ClassView }) {
   const { t } = useI18n();
-  const meet = useMeet(c.userId, (m) => saveClassMeet(c.id, m));
+  const meet = useMeet((m) => saveClassMeet(c.id, m), c.googleEventId);
   if (c.meetLink)
     return (
       <div className="flex flex-wrap gap-2">
@@ -158,11 +159,11 @@ export function ClassMeet({ c }: { c: ClassView }) {
   );
 }
 
-export function MeetingModal({ userId, timeZone, day: initialDay }: { userId: number; timeZone: string; day?: string }) {
+export function MeetingModal({ timeZone, day: initialDay }: { timeZone: string; day?: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(initialDay);
-  const meet = useMeet(userId, saveMeeting);
+  const meet = useMeet(saveMeeting);
 
   const submit = (form: FormData) => {
     const [start, end] = ["start", "end"].map((name) => `${day}T${String(form.get(name)).slice(0, 5)}:00`);

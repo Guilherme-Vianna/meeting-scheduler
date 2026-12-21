@@ -3,6 +3,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Initials, PageHeader, Section } from "@/components/bits";
+import { GoogleAccount } from "@/components/google-account";
 import { ThemePicker } from "@/components/theme-picker";
 import { Field, Submit } from "@/components/ui";
 import { logout } from "@/app/login/actions";
@@ -65,6 +66,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           ))}
         </div>
       </Section>
+
+      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && <Section title={t("googleAccount")}><GoogleAccount /></Section>}
 
       <Section title={t("changePassword")}>
         <CardRoot>

@@ -1,12 +1,13 @@
 "use server";
 
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { fillSchedules, findClassConflicts, findConflicts, log } from "@/lib/classes";
-import { classes, db, meetings, students, type Status } from "@/lib/db";
+import { classes, db, googleDeletions, meetings, newEventId, students, users, type Status } from "@/lib/db";
 import type { Draft, Meet } from "@/lib/google-meet";
+import { pendingSync } from "@/lib/google-sync";
 import type { Lang } from "@/lib/i18n";
 import { getI18n } from "@/lib/lang";
 import { dayLabel, fromLocal, time, today } from "@/lib/time";
@@ -35,6 +36,39 @@ async function ownStudent(id: number) {
   const user = await requireUser();
   const [s] = await db.select().from(students).where(and(eq(students.id, id), eq(students.userId, user.id)));
   return s;
+}
+
+async function deleteEvents(userId: number, removed: { googleEventId: string }[]) {
+  if (removed.length) await db.insert(googleDeletions).values(removed.map(({ googleEventId }) => ({ googleEventId, userId }))).onConflictDoNothing();
+}
+
+const ownStudents = (userId: number) => db.select({ id: students.id }).from(students).where(eq(students.userId, userId));
+
+// Another account's calendar starts empty: every class gets a new event there, and future Meet links, which belong to the old account, are dropped.
+export async function saveGoogleAccount(googleEmail: string) {
+  const user = await requireUser();
+  if (googleEmail === user.googleEmail) return;
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ googleEmail }).where(eq(users.id, user.id));
+    await tx.delete(googleDeletions).where(eq(googleDeletions.userId, user.id));
+    await tx
+      .update(classes)
+      .set({ googleEventId: newEventId, googleSynced: null, meetLink: sql`case when ${classes.startsAt} > now() then null else ${classes.meetLink} end` })
+      .where(inArray(classes.studentId, ownStudents(user.id)));
+  });
+  refresh();
+}
+
+export async function listSync() {
+  return pendingSync((await requireUser()).id);
+}
+
+export async function saveSync(done: { eventId: string; wanted: string }[]) {
+  const { id } = await requireUser();
+  await Promise.all([
+    db.delete(googleDeletions).where(and(eq(googleDeletions.userId, id), inArray(googleDeletions.googleEventId, done.map((d) => d.eventId)))),
+    ...done.map((d) => db.update(classes).set({ googleSynced: d.wanted }).where(and(eq(classes.googleEventId, d.eventId), inArray(classes.studentId, ownStudents(id))))),
+  ]);
 }
 
 export async function setStatus(id: number, status: Status) {
@@ -86,7 +120,8 @@ export async function addClass(form: FormData) {
 
 export async function saveClassMeet(id: number, meet: Meet) {
   const { c, s } = await own(id);
-  await db.update(classes).set(meet).where(eq(classes.id, c.id));
+  await db.update(classes).set({ ...meet, googleSynced: c.googleSynced ?? "" }).where(eq(classes.id, c.id));
+  if (c.googleEventId !== meet.googleEventId) await deleteEvents(s.userId, [c]);
   await log(s.id, "log_meet", { at: c.startsAt });
   refresh();
 }
@@ -124,7 +159,8 @@ export async function saveStudent(form: FormData) {
 export async function setActive(id: number, active: boolean) {
   const s = await ownStudent(id);
   await db.update(students).set({ active, scheduledUntil: null }).where(eq(students.id, s.id));
-  if (!active) await db.delete(classes).where(and(futureRegular(s.id), eq(classes.subject, ""), eq(classes.topic, ""), eq(classes.notes, ""), isNull(classes.meetLink)));
+  if (active) await fillSchedules(s.userId);
+  else await deleteEvents(s.userId, await db.delete(classes).where(and(futureRegular(s.id), eq(classes.subject, ""), eq(classes.topic, ""), eq(classes.notes, ""), isNull(classes.meetLink))).returning());
   await log(s.id, active ? "log_activated" : "log_deactivated");
   refresh();
 }
@@ -143,10 +179,11 @@ export async function saveSchedule(form: FormData) {
   await db.update(students).set({ slots, startsOn, minutes, scheduledUntil: null }).where(eq(students.id, s.id));
   await log(s.id, "log_schedule", { slots, start: fromLocal(`${startsOn}T00:00`), minutes });
   await fillSchedules(s.userId);
-  // Planned subjects, topics, notes and Meet links follow the order of the classes
-  if (removed.some((c) => c.subject || c.topic || c.notes || c.meetLink)) {
+  // Planned subjects, topics, notes, Meet links and Google events follow the order of the classes
+  if (removed.length) {
     const created = await db.select({ id: classes.id }).from(classes).where(future).orderBy(classes.startsAt);
-    await Promise.all(created.slice(0, removed.length).map(({ id }, i) => db.update(classes).set({ subject: removed[i].subject, topic: removed[i].topic, notes: removed[i].notes, meetLink: removed[i].meetLink, googleEventId: removed[i].googleEventId }).where(eq(classes.id, id))));
+    await Promise.all(created.slice(0, removed.length).map(({ id }, i) => db.update(classes).set({ subject: removed[i].subject, topic: removed[i].topic, notes: removed[i].notes, meetLink: removed[i].meetLink, googleEventId: removed[i].googleEventId, googleSynced: removed[i].googleSynced }).where(eq(classes.id, id))));
+    await deleteEvents(s.userId, removed.slice(created.length));
   }
   refresh();
   return [];

@@ -7,6 +7,7 @@ export const users = pgTable("users", {
   name: text().notNull(),
   email: text().unique().notNull(),
   passwordHash: text().notNull(),
+  googleEmail: text(),
 });
 
 export const sessions = pgTable("sessions", {
@@ -38,6 +39,8 @@ export const students = pgTable("students", {
 
 export type Status = "scheduled" | "done" | "missed" | "makeup";
 
+export const newEventId = sql`replace(gen_random_uuid()::text, '-', '')`;
+
 export const classes = pgTable("classes", {
   id: serial().primaryKey(),
   studentId: integer().notNull().references(() => students.id, { onDelete: "cascade" }),
@@ -51,7 +54,14 @@ export const classes = pgTable("classes", {
   notes: text().notNull().default(""),
   movedFrom: timestamp({ withTimezone: true }),
   meetLink: text(),
-  googleEventId: text(),
+  googleEventId: text().notNull().default(newEventId),
+  googleSynced: text(),
+});
+
+// Google events of deleted classes, until the browser deletes them there too
+export const googleDeletions = pgTable("google_deletions", {
+  googleEventId: text().primaryKey(),
+  userId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
 });
 
 export const meetings = pgTable("meetings", {

@@ -15,7 +15,7 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 
 ## Layout
 
-- `src/lib/db.ts`: Drizzle schema (users, sessions, login_failures, students, classes, meetings, logs) and the `db` client.
+- `src/lib/db.ts`: Drizzle schema (users, sessions, login_failures, students, classes, google_deletions, meetings, logs) and the `db` client.
 - `src/lib/classes.ts`: `fillSchedules()` turns weekly slots into classes from the student's start date up to the end of next month. Pages call it before reading classes. `findConflicts()` checks slots against other students.
 - `src/lib/time.ts`: all dates are shown and entered in `APP_TIMEZONE` (default America/Sao_Paulo).
 - `src/app/(app)/actions.ts`: all server actions; every change writes a row to `logs` as a message key plus values, so History is translated (`logText()`; old rows are plain text).
@@ -76,7 +76,10 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 - Needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (read at build time). No client secret or refresh token; the access token lives only in memory, never in the database, `localStorage` or logs.
 - `authorize()` must run directly in the click, with no `await` before it, or the browser blocks the popup.
 - Trying again reuses the same event id, so Google never gets a second event. Saving again only calls the server action.
-- Moving a class keeps its Meet link but does not change the Google event; she reschedules and cancels in Google Calendar.
+- Every class is an event in the user's Google Calendar, one way (app to Google). `pendingSync()` in `src/lib/google-sync.ts` compares each class with `classes.google_synced` (what Google has now), so a change is never lost; `google_deletions` keeps the events of deleted classes. Missed, make-up and deactivated students' classes are removed from Google.
+- `src/components/google-sync.tsx` (in the `(app)` layout) sends the changes by itself while the token is alive (about 1 hour, lost on reload), else shows a button. Code that deletes classes must call `deleteEvents()`.
+- The student is a guest of the event when they have an email, and gets Google's emails about new, changed and cancelled classes.
+- `users.google_email` is the Google account in use, shown in Settings. Signing in with another account is refused; "Use another account" there switches (`saveGoogleAccount()`), which creates every future class again in the new calendar.
 - `/c/<students.share_token>` is public: show only day, time and Meet link, never notes, email or phone. Inactive students get a 404.
 
 ## HeroUI with Server Components

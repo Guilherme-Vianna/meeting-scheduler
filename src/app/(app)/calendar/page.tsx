@@ -66,7 +66,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
           <Link href={link(view, now)} className={buttonVariants({ variant: "tertiary", size: "sm" })}>{t("today")}</Link>
           <Link href={link(view, next)} className={buttonVariants({ variant: "tertiary", isIconOnly: true, size: "sm" })} aria-label={t("nextPeriod")}><ChevronRight size={18} /></Link>
           <div className="ml-auto flex gap-2">
-            <MeetingModal userId={user.id} timeZone={TZ} day={view === "day" ? date : undefined} />
+            <MeetingModal timeZone={TZ} day={view === "day" ? date : undefined} />
             <WhenModal title={t("newClass")} trigger={t("newClass")} action={addClass} day={view === "day" ? date : undefined}>
               <Choice label={t("student")} name="studentId" options={studentList.map((s) => [s.id, s.name])} />
             </WhenModal>
