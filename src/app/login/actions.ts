@@ -1,9 +1,10 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { and, count, eq, gt, or, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { sql } from "@/lib/db";
+import { db, loginFailures, sessions, users } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 
 const MAX_FAILURES = 5;
@@ -13,20 +14,24 @@ export async function login(form: FormData) {
   const password = String(form.get("password"));
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0] ?? "unknown";
 
-  const [{ failures }] = await sql`
-    select count(*)::int as failures from login_failures
-    where (email = ${email} or ip = ${ip}) and at > now() - interval '15 minutes'`;
+  const [{ failures }] = await db
+    .select({ failures: count() })
+    .from(loginFailures)
+    .where(and(
+      or(eq(loginFailures.email, email), eq(loginFailures.ip, ip)),
+      gt(loginFailures.at, sql`now() - interval '15 minutes'`),
+    ));
   if (failures >= MAX_FAILURES) redirect("/login?error=locked");
 
-  const [user] = await sql`select id, password_hash from users where email = ${email}`;
-  if (!user || !verifyPassword(password, user.password_hash)) {
-    await sql`insert into login_failures (email, ip) values (${email}, ${ip})`;
+  const [user] = await db.select().from(users).where(eq(users.email, email));
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    await db.insert(loginFailures).values({ email, ip });
     redirect("/login?error=invalid");
   }
 
-  await sql`delete from login_failures where email = ${email}`;
+  await db.delete(loginFailures).where(eq(loginFailures.email, email));
   const token = randomBytes(32).toString("hex");
-  await sql`insert into sessions (token, user_id) values (${token}, ${user.id})`;
+  await db.insert(sessions).values({ token, userId: user.id });
   (await cookies()).set("session", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -38,7 +43,7 @@ export async function login(form: FormData) {
 
 export async function logout() {
   const store = await cookies();
-  await sql`delete from sessions where token = ${store.get("session")?.value ?? ""}`;
+  await db.delete(sessions).where(eq(sessions.token, store.get("session")?.value ?? ""));
   store.delete("session");
   redirect("/login");
 }
