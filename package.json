@@ -6,21 +6,31 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:push": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs push",
+    "create-user": "node --env-file-if-exists=.env.local scripts/create-user.mjs"
   },
   "dependencies": {
+    "@heroui/react": "^3.2.9",
+    "@heroui/styles": "^3.2.9",
+    "@internationalized/date": "^3.12.4",
+    "country-flag-icons": "^1.6.20",
+    "drizzle-orm": "^0.45.4",
+    "lucide-react": "^1.94.0",
     "next": "16.5.3",
+    "postgres": "^3.4.11",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5"
   }
 }

@@ -1,26 +1,75 @@
 @import "tailwindcss";
+@import "@heroui/styles";
+@import "./fun-themes.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Color themes: lightness, chroma and hue of the accent, and the hue that tints the neutrals. */
+:root,
+[data-color="tangerine"] { --l: 0.56; --c: 0.16; --h: 45; --n: 75; }
+[data-color="rose"] { --l: 0.56; --c: 0.19; --h: 8; --n: 8; }
+[data-color="grape"] { --l: 0.52; --c: 0.19; --h: 300; --n: 300; }
+[data-color="ocean"] { --l: 0.53; --c: 0.16; --h: 252; --n: 252; }
+[data-color="teal"] { --l: 0.52; --c: 0.09; --h: 200; --n: 200; }
+[data-color="forest"] { --l: 0.5; --c: 0.11; --h: 155; --n: 155; }
+[data-color="cocoa"] { --l: 0.44; --c: 0.06; --h: 55; --n: 55; }
+[data-color="graphite"] { --l: 0.34; --c: 0.01; --h: 260; --n: 260; }
+
+:root,
+[data-color] {
+  --font-body: var(--font-jakarta);
+  --font-heading: var(--font-bricolage);
+  --accent: oklch(var(--l) var(--c) var(--h));
+  --accent-deep: oklch(calc(var(--l) - 0.1) var(--c) calc(var(--h) - 14));
+  --accent-foreground: oklch(0.99 0.005 var(--h));
+  --background: oklch(0.975 0.008 var(--n));
+  --surface: oklch(1 0 0);
+  --muted: oklch(0.52 0.018 var(--n));
+  --default: oklch(0.945 0.01 var(--n));
+  --border: oklch(0.905 0.012 var(--n));
+  --separator: oklch(0.935 0.009 var(--n));
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0.625rem;
+  --field-border-width: 1px;
+  --field-border: var(--border);
+  --field-shadow: none;
+}
+
+.dark,
+.dark [data-color] {
+  --accent: oklch(0.77 calc(var(--c) * 0.8) var(--h));
+  --accent-deep: oklch(0.68 calc(var(--c) * 0.8) calc(var(--h) - 14));
+  --accent-foreground: oklch(0.2 0.02 var(--h));
+  --background: oklch(0.17 0.012 var(--n));
+  --surface: oklch(0.215 0.014 var(--n));
+  --overlay: oklch(0.235 0.014 var(--n));
+  --field-background: oklch(0.25 0.014 var(--n));
+  --muted: oklch(0.72 0.018 var(--n));
+  --default: oklch(0.285 0.016 var(--n));
+  --border: oklch(0.32 0.016 var(--n));
+  --separator: oklch(0.28 0.014 var(--n));
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --color-accent-deep: var(--accent-deep);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer components {
+  .card {
+    padding: 0;
+    border-radius: var(--radius-2xl);
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
 }
