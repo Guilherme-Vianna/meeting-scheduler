@@ -10,7 +10,7 @@
    `CRON_SECRET=...` (letters and numbers only)
    In Google Cloud, add `http://localhost:3000/api/google` and `https://your-domain/api/google` as authorized redirect URIs, and publish the app: in "Testing", Google drops the access after 7 days.
 2. Create the tables, then the first user:
-   `npm run db:push`
+   `npm run db:migrate`
    `npm run create-user -- you@example.com your-password "Your Name"`
 3. `npm run dev` and log in at http://localhost:3000/login
 

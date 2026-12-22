@@ -45,7 +45,8 @@ Layers, each one calling only the next: page or component -> `src/actions` (only
 ## Commands
 
 - `npm run dev`: start locally (http://localhost:3000).
-- `npm run db:push`: apply the schema in `src/server/data/schema.ts` to the database. Careful: the database still has an old column (`users.google_token`) and push offers to rename or drop it.
+- `npm run db:generate -- --name what_changed`: after changing `src/server/data/schema.ts`, creates the migration in `drizzle/`. Read the SQL and commit it together; CI fails if it is missing.
+- `npm run db:migrate`: applies the migrations not applied yet. Vercel runs it before each production build (`vercel-build`), and a failed migration stops the deploy. The old version is still online meanwhile, so only add things; remove a column in a later deploy. Never use `drizzle-kit push`: on the real database it offers to truncate `students`.
 - `npm run create-user -- email password "Name"`: create a user.
 - `npm run lint`, `npm test`, `npm run build`: checks before pushing. CI runs lint and tests.
 
