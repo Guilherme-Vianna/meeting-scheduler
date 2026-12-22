@@ -48,6 +48,7 @@ function useMeet() {
     setLink(result.link);
     setError(result.error);
     setPending(false);
+    return result;
   };
   return {
     pending,
@@ -71,28 +72,40 @@ function useMeet() {
 
 const green = "bg-success text-success-foreground hover:bg-success-hover";
 
-// Opens the class's Meet, or a modal to create it first
+// Opens the class's Meet. When the page has no link yet, it is fetched on click; the modal shows only what went wrong.
 export function GiveClass({ c }: { c: ClassView }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const meet = useMeet();
+  const give = async () => {
+    const tab = window.open("", "_blank"); // opened before the wait, or the browser blocks it
+    const { link } = await meet.run(() => createClassMeet(c.id));
+    if (tab && link) tab.location.href = link;
+    else {
+      tab?.close();
+      setOpen(true);
+    }
+  };
   const label = <><Video size={16} /> {t("giveClass")}</>;
   if (c.meetLink && !open) return <a href={c.meetLink} target="_blank" rel="noreferrer" className={`${buttonVariants({ size: "sm" })} ${green}`}>{label}</a>;
   return (
-    <ModalRoot isOpen={open} onOpenChange={setOpen}>
-      <Button size="sm" className={green}>{label}</Button>
-      <ModalBackdrop>
-        <ModalContainer>
-          <ModalDialog>
-            <ModalHeader className="flex-col items-start gap-1">
-              <ModalHeading>{c.student}</ModalHeading>
-              <p className="text-sm text-muted">{c.day} · {c.time}</p>
-            </ModalHeader>
-            <ModalBody className="py-2"><ClassMeet c={c} /></ModalBody>
-            <ModalFooter><Button slot="close" variant="tertiary">{t("close")}</Button></ModalFooter>
-          </ModalDialog>
-        </ModalContainer>
-      </ModalBackdrop>
-    </ModalRoot>
+    <>
+      <Button size="sm" className={green} isPending={meet.pending} onPress={give}>{label}</Button>
+      <ModalRoot isOpen={open} onOpenChange={setOpen}>
+        <ModalBackdrop>
+          <ModalContainer>
+            <ModalDialog>
+              <ModalHeader className="flex-col items-start gap-1">
+                <ModalHeading>{c.student}</ModalHeading>
+                <p className="text-sm text-muted">{c.day} · {c.time}</p>
+              </ModalHeader>
+              <ModalBody className="py-2">{meet.status}</ModalBody>
+              <ModalFooter><Button slot="close" variant="tertiary">{t("close")}</Button></ModalFooter>
+            </ModalDialog>
+          </ModalContainer>
+        </ModalBackdrop>
+      </ModalRoot>
+    </>
   );
 }
 

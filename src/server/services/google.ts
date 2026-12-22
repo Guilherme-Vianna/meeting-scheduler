@@ -56,7 +56,7 @@ export async function createMeeting(userId: number, id: string, draft: api.Draft
 }
 
 const BATCH = 25;
-const AT_ONCE = 5;
+const PER_SECOND = 2; // Google refuses fast changes to one calendar
 
 async function pendingSync(userId: number) {
   const [rows, deleted] = await Promise.all([google.classesOutOfSync(userId), google.listDeletions(userId)]);
@@ -86,14 +86,14 @@ export async function syncUser(userId: number) {
     const ran = await google.withSyncLock(userId, async () => {
       const ops = await next();
       const done: ((typeof ops)[number] & { link?: string })[] = [];
-      for (let i = 0; i < ops.length; i += AT_ONCE)
-        await Promise.all(ops.slice(i, i + AT_ONCE).map(async (p) => {
+      for (let i = 0; i < ops.length; i += PER_SECOND)
+        await Promise.all([new Promise((r) => setTimeout(r, 1000)), ...ops.slice(i, i + PER_SECOND).map(async (p) => {
           const event = p.wanted ? { title: t("classWith", { name: p.name }), start: p.start, end: p.end, emails: p.email ? [p.email] : [] } : null;
           await api.syncEvent(accessToken, p.eventId, event, p.oldEmail, p.notify).then((link) => {
             done.push({ ...p, link });
             if (!link) noLink.add(p.eventId);
           }, () => failed.add(p.eventId));
-        }));
+        })]);
       const rows = ops.flatMap((p) => {
         const key: Key = failed.has(p.eventId) ? "sync_error" : !p.wanted ? "sync_removed" : p.synced ? "sync_updated" : "sync_created";
         return p.studentId ? [{ studentId: p.studentId, text: JSON.stringify([key, { at: p.start }]) }] : [];

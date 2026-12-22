@@ -76,9 +76,24 @@ test("waits for a pending conference, up to a limit", async () => {
 });
 
 test("API and network failures", async () => {
-  fetchMock.mockResolvedValueOnce(reply(500)).mockRejectedValueOnce(new TypeError("offline"));
+  fetchMock.mockResolvedValueOnce(reply(403, { error: { errors: [{ reason: "quotaExceeded" }] } })).mockRejectedValueOnce(new TypeError("offline"));
   await expect(lib.createMeeting("tok", "id1", draft)).rejects.toMatchObject({ key: "meet_failed" });
   await expect(lib.createMeeting("tok", "id1", draft)).rejects.toMatchObject({ key: "meet_failed" });
+});
+
+test("waits and tries again when Google asks to slow down, up to a limit", async () => {
+  const slow = () => reply(403, { error: { errors: [{ reason: "rateLimitExceeded" }] } });
+  fetchMock.mockResolvedValueOnce(slow()).mockResolvedValueOnce(reply(503)).mockResolvedValueOnce(reply(200, { hangoutLink: link }));
+  const ok = lib.syncEvent("tok", "id1", draft, "", true);
+  await vi.runAllTimersAsync();
+  expect(await ok).toBe(link);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+
+  fetchMock.mockReset().mockImplementation(async () => slow());
+  const never = expect(lib.syncEvent("tok", "id1", draft, "", true)).rejects.toMatchObject({ key: "meet_failed" });
+  await vi.runAllTimersAsync();
+  await never;
+  expect(fetchMock).toHaveBeenCalledTimes(4);
 });
 
 test("trying again uses the event that already exists, updated if the form changed", async () => {
@@ -110,7 +125,7 @@ test("sync creates, updates and deletes the event", async () => {
   expect(await lib.syncEvent("tok", "id1", draft, "", false)).toBe(link);
   expect(JSON.parse(String(fetchMock.mock.calls[2][1]!.body))).not.toHaveProperty("conferenceData");
 
-  fetchMock.mockReset().mockResolvedValueOnce(reply(410)).mockResolvedValueOnce(reply(500));
+  fetchMock.mockReset().mockResolvedValueOnce(reply(410)).mockResolvedValueOnce(reply(400));
   await lib.syncEvent("tok", "id1", null, "", true);
   expect(calls()).toEqual([`DELETE /id1${options}`]);
   await expect(lib.syncEvent("tok", "id1", null, "", true)).rejects.toMatchObject({ key: "meet_failed" });

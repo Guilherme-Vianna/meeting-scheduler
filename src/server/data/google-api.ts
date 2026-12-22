@@ -62,7 +62,8 @@ export const refreshAccess = async (refreshToken: string) => (await tokenRequest
 
 export const revoke = (token: string) => send("https://oauth2.googleapis.com/revoke", { method: "POST", body: new URLSearchParams({ token }) });
 
-async function call(accessToken: string, path: string, method = "GET", body?: object) {
+// Google limits how fast one calendar can be changed: it is asked again after 1, 2 and 4 seconds
+async function call(accessToken: string, path: string, method = "GET", body?: object, retry = 0): Promise<Response> {
   const res = await send(EVENTS + path, {
     method,
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
@@ -70,7 +71,13 @@ async function call(accessToken: string, path: string, method = "GET", body?: ob
   });
   if (res.status === 401) throw new MeetError("meet_expired");
   const gone = method === "DELETE" && (res.status === 404 || res.status === 410);
-  if (!res.ok && res.status !== 409 && !gone) throw new MeetError("meet_failed");
+  if (!res.ok && res.status !== 409 && !gone) {
+    const reason = (await res.json().catch(() => null))?.error?.errors?.[0]?.reason;
+    console.error("Google Calendar error", method, res.status, reason);
+    if (retry === 3 || !(res.status === 429 || res.status >= 500 || /rateLimitExceeded/i.test(reason))) throw new MeetError("meet_failed");
+    await new Promise((r) => setTimeout(r, 2 ** retry * 1000 + Math.random() * 1000));
+    return call(accessToken, path, method, body, retry + 1);
+  }
   return res;
 }
 

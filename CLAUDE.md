@@ -74,7 +74,7 @@ Layers, each one calling only the next: page or component -> `src/actions` (only
 
 ## Class rows
 
-- `ClassRow` (Today, Agenda and the student page) shows one class per line: status, WhatsApp, "Dar aula" (opens the Meet, or creates it first), "Marcar como aula dada" and three dots for the details modal. On narrow rows the buttons go to a second line.
+- `ClassRow` (Today, Agenda and the student page) shows one class per line: status, WhatsApp, "Dar aula" (opens the Meet; without a link on the page, fetches or creates it on click), "Marcar como aula dada" and three dots for the details modal. On narrow rows the buttons go to a second line.
 
 ## Google Meet
 
@@ -83,7 +83,7 @@ Layers, each one calling only the next: page or component -> `src/actions` (only
 - Trying again reuses the same event id, so Google never gets a second event.
 - Every future class gets a Meet link from the sync, saved in `classes.meet_link`. A link already in the event is reused, never replaced.
 - Every class is an event in the user's Google Calendar, one way (app to Google). The queue is in the database: classes whose `google_synced` (what Google has now) differs from what it must show, plus `google_deletions` for deleted classes. Several changes to one class are sent once. Missed, make-up and deactivated students' classes are removed from Google.
-- The job is `syncUser()` in `src/server/services/google.ts`: 25 events per batch, 5 at once, one job per user (advisory lock), one `sync_logs` row per class sent or failed, shown in History under "Google Calendar". Actions that change students or classes call `changed(userId)`, which runs it after the answer is sent. `src/app/api/sync/route.ts` runs it for everyone once a day (Vercel cron in `vercel.json`), for what failed and for new months.
+- The job is `syncUser()` in `src/server/services/google.ts`: 25 events per batch, at most 2 per second (Google refuses fast changes to one calendar; `call()` tries again after 1, 2 and 4 seconds), one job per user (advisory lock), one `sync_logs` row per class sent or failed, shown in History under "Google Calendar". Actions that change students or classes call `changed(userId)`, which runs it after the answer is sent. `src/app/api/sync/route.ts` runs it for everyone once a day (Vercel cron in `vercel.json`), for what failed and for new months.
 - When Google revokes the access, the token is erased and a notice asks to connect again. Code that deletes classes must call `deleteEvents()`.
 - The student is a guest of the event when they have an email, and gets Google's emails about new, changed and cancelled classes.
 - `users.google_email` is the Google account in use, shown in Settings. Connecting another account is refused; "Use another account" there switches (`switchGoogleAccount()`), which creates every future class again in the new calendar.

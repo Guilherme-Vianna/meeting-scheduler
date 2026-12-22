@@ -42,9 +42,10 @@ export async function addClass(userId: number, studentId: number, startsAt: Date
   return [];
 }
 
-// The class may already have its event in Google: it is updated
+// The sync may have saved the link after the page was opened. The class may also already have its event in Google: it is updated.
 export async function createClassMeet(userId: number, id: number) {
   const [{ c, s }, { t }] = await Promise.all([findClass(userId, id), getI18n()]);
+  if (c.meetLink) return { link: c.meetLink };
   const draft = { title: t("classWith", { name: s.name }), start: c.startsAt.toISOString(), end: new Date(c.startsAt.getTime() + c.minutes * 60000).toISOString(), emails: s.email ? [s.email] : [] };
   const result = await createMeet(userId, c.googleEventId, draft, true);
   if (result.link) await Promise.all([updateClass(c.id, { meetLink: result.link, googleSynced: c.googleSynced ?? "" }), log(s.id, "log_meet", { at: c.startsAt })]);
