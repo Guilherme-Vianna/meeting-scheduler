@@ -32,7 +32,7 @@ export async function reschedule(userId: number, id: number, startsAt: Date, for
 }
 
 export async function addClass(userId: number, studentId: number, startsAt: Date, makeupOf: number | null, force: boolean) {
-  const s = await findStudent(userId, studentId);
+  const s = makeupOf ? (await findClass(userId, makeupOf)).s : await findStudent(userId, studentId);
   const conflicts = force ? [] : await findClassConflicts(userId, startsAt, s.minutes);
   if (conflicts.length) return conflicts;
   await Promise.all([
