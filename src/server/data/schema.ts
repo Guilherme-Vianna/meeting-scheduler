@@ -1,5 +1,4 @@
 import { sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
 import { boolean, date, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -91,5 +90,3 @@ export const syncLogs = pgTable("sync_logs", {
   at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   text: text().notNull(),
 });
-
-export const db = drizzle(process.env.DATABASE_URL!, { casing: "snake_case" });

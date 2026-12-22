@@ -2,7 +2,7 @@ import { CardContent, CardRoot } from "@heroui/react";
 import { Logo } from "@/components/bits";
 import { Field, Submit } from "@/components/ui";
 import { getI18n } from "@/lib/lang";
-import { login } from "./actions";
+import { login } from "@/actions/auth";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;

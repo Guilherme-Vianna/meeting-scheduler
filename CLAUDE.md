@@ -15,17 +15,22 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 
 ## Layout
 
-- `src/lib/db.ts`: Drizzle schema (users, sessions, login_failures, students, classes, google_deletions, meetings, logs, sync_logs) and the `db` client.
-- `src/lib/classes.ts`: `fillSchedules()` turns weekly slots into classes from the student's start date up to the end of next month. Pages call it before reading classes. `findConflicts()` checks slots against other students.
+Layers, each one calling only the next: page or component -> `src/actions` (only to change data) -> `src/server/services` -> `src/server/data`. Pages read straight from the services. ESLint blocks `drizzle-orm` and `src/server/data` (except types) in `src/app`, `src/components` and `src/actions`.
+
+- `src/actions/`: server actions, by subject. They only check the session, read the form, call a service and refresh or redirect. No rules and no queries.
+- `src/server/services/`: the rules. They take the `userId` first and never read forms. A plain query that a page needs is re-exported from here.
+  - `auth.ts`: login, users, password, `currentUser()` (one query per request, shared by the layout and the page) and `requireUser()`.
+  - `students.ts`, `classes.ts`: every change writes a row to `logs`.
+  - `class-list.ts`: `classList()`, classes ready to show. `schedule.ts`: `fillSchedules()` turns weekly slots into classes from the student's start date up to the end of next month (pages call it before reading classes), `findConflicts()` and `findClassConflicts()`.
+  - `history.ts`: `log()` saves a message key plus values, so History is translated by `logText()` (old rows are plain text). `google.ts`: Google Calendar sync.
+- `src/server/data/`: `schema.ts` (Drizzle tables: users, sessions, login_failures, students, classes, google_deletions, meetings, logs, sync_logs), `db.ts` (client) and all the queries, by subject.
 - `src/lib/time.ts`: all dates are shown and entered in `APP_TIMEZONE` (default America/Sao_Paulo).
-- `src/app/(app)/actions.ts`: all server actions; every change writes a row to `logs` as a message key plus values, so History is translated (`logText()`; old rows are plain text).
 - `src/messages/{en,pt,es}.ts`: every text shown to the user. Never hardcode UI text: add a key to all three (TypeScript checks it). `"one|many"` is picked by `{n}`.
 - `src/lib/lang.ts`: `getI18n()` for server code (Settings choice in the `lang` cookie, else the browser language, else English). Client components use `useI18n()` from `src/components/i18n.tsx`.
-- `src/lib/auth.ts`: `currentUser()` / `requireUser()` from the `session` cookie.
 - `src/lib/google-meet.ts`: Google authorization popup and Calendar API calls, all in the browser. Tests in `google-meet.test.ts`.
 - `src/app/c/[token]/`: public read-only calendar of one student.
 - `src/lib/password.ts`: scrypt hash and verify.
-- `src/app/login/`: login page and login/logout actions.
+- `src/app/login/`: login page.
 - `src/app/(app)/`: pages behind login (Today, Calendar, Students, History, Users, Settings). `layout.tsx` checks the session and renders the sidebar / mobile bottom bar (`nav.tsx`).
 - `src/components/`: `ui.tsx` (Field, Choice, Submit, FormModal), `class-item.tsx` (class details modal and actions), `schedule-form.tsx` (weekly schedule with conflict check), `when-modal.tsx` (day and time picker with conflict check), `meet.tsx` (create meeting, class Meet link, student link), `day-list.tsx` (classes grouped by day, on Today and the calendar's Agenda), `search-list.tsx` (instant search on Students, History and Users), `student-fields.tsx` (student form, phone with country flag), `theme-picker.tsx`, `bits.tsx`.
 - `scripts/create-user.mjs`: creates a user from the command line.
@@ -41,11 +46,11 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 ## Commands
 
 - `npm run dev`: start locally (http://localhost:3000).
-- `npm run db:push`: apply the schema in `src/lib/db.ts` to the database. Careful: the database still has an old column (`users.google_token`) and push offers to rename or drop it.
+- `npm run db:push`: apply the schema in `src/server/data/schema.ts` to the database. Careful: the database still has an old column (`users.google_token`) and push offers to rename or drop it.
 - `npm run create-user -- email password "Name"`: create a user.
 - `npm run lint`, `npm test`, `npm run build`: checks before pushing. CI runs lint and tests.
 
-`DATABASE_URL` lives only in `.env.local` (gitignored). Never commit it; the repo is public.
+`DATABASE_URL` lives only in `.env.local` (gitignored). Vercel needs it too, or the build fails with "reading 'options'". Never commit it; the repo is public.
 
 ## How to write code here
 
@@ -53,7 +58,7 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 - No AI slop: no filler comments, no boilerplate, no unused code, no generic placeholder UI.
 - UI must be simple, clean and easy on the eyes, but not look like a generic template.
 - Most operations should take 3-4 clicks at most. Prefer forms and lists on the same page.
-- Performance matters: fewer queries, no client JS unless needed, no heavy dependencies.
+- Performance matters: fewer queries, `Promise.all` for the ones that do not depend on each other, no client JS unless needed, no heavy dependencies.
 
 ## Scheduling rules
 
@@ -76,7 +81,7 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 - Needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (read at build time). No client secret or refresh token; the access token lives only in memory, never in the database, `localStorage` or logs.
 - `authorize()` must run directly in the click, with no `await` before it, or the browser blocks the popup.
 - Trying again reuses the same event id, so Google never gets a second event. Saving again only calls the server action.
-- Every class is an event in the user's Google Calendar, one way (app to Google). `pendingSync()` in `src/lib/google-sync.ts` compares each class with `classes.google_synced` (what Google has now), so a change is never lost; `google_deletions` keeps the events of deleted classes. Missed, make-up and deactivated students' classes are removed from Google.
+- Every class is an event in the user's Google Calendar, one way (app to Google). `pendingSync()` in `src/server/services/google.ts` compares each class with `classes.google_synced` (what Google has now), so a change is never lost; `google_deletions` keeps the events of deleted classes. Missed, make-up and deactivated students' classes are removed from Google.
 - `src/components/google-sync.tsx` (in the `(app)` layout) sends the changes by itself while the token is alive (about 1 hour, lost on reload), else shows a notice that Google Calendar is behind, with a button, and a progress bar while sending. `saveSync()` writes one `sync_logs` row per class sent or failed, shown in History under "Google Calendar". Code that deletes classes must call `deleteEvents()`.
 - The student is a guest of the event when they have an email, and gets Google's emails about new, changed and cancelled classes.
 - `users.google_email` is the Google account in use, shown in Settings. Signing in with another account is refused; "Use another account" there switches (`saveGoogleAccount()`), which creates every future class again in the new calendar.

@@ -5,9 +5,9 @@ import { CalendarClock, Check, Clock, EllipsisVertical, MessageCircle, RotateCcw
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
-import { addClass, reschedule, saveLesson, setStatus, whatsappLink } from "@/app/(app)/actions";
-import type { ClassView } from "@/lib/classes";
-import type { Status } from "@/lib/db";
+import { addClass, reschedule, saveLesson, setStatus, whatsappLink } from "@/actions/classes";
+import type { ClassView } from "@/server/services/class-list";
+import type { Status } from "@/server/data/schema";
 import { useI18n } from "./i18n";
 import { ClassMeet, GiveClass } from "./meet";
 import { Field, FormModal, Submit } from "./ui";

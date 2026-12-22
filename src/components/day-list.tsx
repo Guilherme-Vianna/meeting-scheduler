@@ -1,5 +1,5 @@
 import { CardRoot } from "@heroui/react";
-import type { ClassView } from "@/lib/classes";
+import type { ClassView } from "@/server/services/class-list";
 import { getI18n } from "@/lib/lang";
 import { dayName, today, weekday } from "@/lib/time";
 import { ClassRow } from "./class-item";

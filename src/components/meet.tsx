@@ -4,8 +4,9 @@ import { Button, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFoo
 import { buttonVariants } from "@heroui/styles";
 import { Check, Copy, MessageCircle, Video } from "lucide-react";
 import { useState } from "react";
-import { saveClassMeet, saveMeeting } from "@/app/(app)/actions";
-import type { ClassView } from "@/lib/classes";
+import { saveClassMeet } from "@/actions/classes";
+import { saveMeeting } from "@/actions/google";
+import type { ClassView } from "@/server/services/class-list";
 import { createMeeting, MeetError, type Draft, type Meet } from "@/lib/google-meet";
 import type { Key } from "@/lib/i18n";
 import { useGoogle } from "./google-account";

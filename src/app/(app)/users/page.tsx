@@ -1,31 +1,17 @@
 import { CardContent, CardRoot } from "@heroui/react";
-import { redirect } from "next/navigation";
+import { register } from "@/actions/auth";
 import { Initials, PageHeader } from "@/components/bits";
 import { SearchList } from "@/components/search-list";
 import { Field, Submit } from "@/components/ui";
-import { requireUser } from "@/lib/auth";
-import { db, users } from "@/lib/db";
 import { getI18n } from "@/lib/lang";
-import { hashPassword } from "@/lib/password";
-
-async function register(form: FormData) {
-  "use server";
-  await requireUser();
-  const email = String(form.get("email")).trim().toLowerCase();
-  const [user] = await db
-    .insert(users)
-    .values({ name: String(form.get("name")).trim(), email, passwordHash: hashPassword(String(form.get("password"))) })
-    .onConflictDoNothing()
-    .returning();
-  redirect(`/users?${user ? "created" : "exists"}=${encodeURIComponent(email)}`);
-}
+import { listUsers, requireUser } from "@/server/services/auth";
 
 export default async function UsersPage({ searchParams }: PageProps<"/users">) {
   await requireUser();
   const { t } = await getI18n();
   const [{ created, exists }, list] = await Promise.all([
     searchParams,
-    db.select({ id: users.id, name: users.name, email: users.email }).from(users).orderBy(users.name),
+    listUsers(),
   ]);
 
   return (

@@ -1,5 +1,4 @@
 import { buttonVariants } from "@heroui/styles";
-import { and, eq, gte, lt } from "drizzle-orm";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/bits";
@@ -8,12 +7,13 @@ import { DayList } from "@/components/day-list";
 import { MeetingModal } from "@/components/meet";
 import { Choice } from "@/components/ui";
 import { WhenModal } from "@/components/when-modal";
-import { addClass } from "../actions";
-import { requireUser } from "@/lib/auth";
-import { classList, fillSchedules } from "@/lib/classes";
-import { classes, db, students } from "@/lib/db";
+import { addClass } from "@/actions/classes";
+import { requireUser } from "@/server/services/auth";
 import { getI18n } from "@/lib/lang";
 import { addDays, dayLabel, dayName, fromLocal, monthLabel, today, TZ, weekday } from "@/lib/time";
+import { classList } from "@/server/services/class-list";
+import { fillSchedules } from "@/server/services/schedule";
+import { studentNames } from "@/server/services/students";
 
 const HOUR = 56;
 const views = ["day", "week", "month", "agenda"] as const;
@@ -38,8 +38,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   }[view];
   await fillSchedules(user.id);
   const [list, studentList] = await Promise.all([
-    classList(user.id, and(gte(classes.startsAt, fromLocal(`${from}T00:00`)), lt(classes.startsAt, fromLocal(`${to}T00:00`)))),
-    db.select({ id: students.id, name: students.name }).from(students).where(and(eq(students.userId, user.id), eq(students.active, true))).orderBy(students.name),
+    classList(user.id, { from: fromLocal(`${from}T00:00`), to: fromLocal(`${to}T00:00`) }),
+    studentNames(user.id, true),
   ]);
 
   const days = Array.from({ length: (Date.parse(to) - Date.parse(from)) / 864e5 }, (_, i) => addDays(from, i));

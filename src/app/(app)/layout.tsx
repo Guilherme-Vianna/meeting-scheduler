@@ -1,8 +1,8 @@
 import { Suspense, ViewTransition } from "react";
 import { GoogleProvider } from "@/components/google-account";
 import { GoogleSync } from "@/components/google-sync";
-import { requireUser } from "@/lib/auth";
-import { pendingSync } from "@/lib/google-sync";
+import { requireUser } from "@/server/services/auth";
+import { pendingSync } from "@/server/services/google";
 import { Nav } from "./nav";
 
 async function Sync({ userId }: { userId: number }) {

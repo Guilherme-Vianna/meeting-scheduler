@@ -3,8 +3,8 @@
 import { Button, Label, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFooter, ModalHeader, ModalHeading, NumberField, TimeField, ToggleButton } from "@heroui/react";
 import { parseTime } from "@internationalized/date";
 import { useState, useTransition } from "react";
-import { saveSchedule } from "@/app/(app)/actions";
-import type { Slot } from "@/lib/db";
+import { saveSchedule } from "@/actions/students";
+import type { Slot } from "@/server/data/schema";
 import { dayName, weekday } from "@/lib/time";
 import { useI18n } from "./i18n";
 import { Conflicts, DayCalendar } from "./when-modal";

@@ -1,17 +1,17 @@
 import { CardContent, CardRoot } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { eq, gte } from "drizzle-orm";
 import Link from "next/link";
 import { Initials, PageHeader } from "@/components/bits";
 import { SearchList } from "@/components/search-list";
 import { StudentFields } from "@/components/student-fields";
 import { FormModal } from "@/components/ui";
-import { saveStudent } from "../actions";
-import { requireUser } from "@/lib/auth";
-import { classList, counts, fillSchedules, monthOf } from "@/lib/classes";
-import { classes, db, students } from "@/lib/db";
+import { saveStudent } from "@/actions/students";
+import { requireUser } from "@/server/services/auth";
 import { getI18n } from "@/lib/lang";
-import { dayName, fromLocal, today } from "@/lib/time";
+import { dayName, fromLocal, monthOf, today } from "@/lib/time";
+import { classList, counts } from "@/server/services/class-list";
+import { fillSchedules } from "@/server/services/schedule";
+import { listStudents } from "@/server/services/students";
 
 export default async function StudentsPage({ searchParams }: PageProps<"/students">) {
   const user = await requireUser();
@@ -19,8 +19,8 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
   const active = !(await searchParams).inactive;
   await fillSchedules(user.id);
   const [all, upcoming] = await Promise.all([
-    db.select().from(students).where(eq(students.userId, user.id)).orderBy(students.name),
-    classList(user.id, gte(classes.startsAt, fromLocal(`${today().slice(0, 7)}-01T00:00`))),
+    listStudents(user.id),
+    classList(user.id, { from: fromLocal(`${today().slice(0, 7)}-01T00:00`) }),
   ]);
   const list = all.filter((s) => s.active === active);
   const others = all.length - list.length;

@@ -3,7 +3,7 @@
 import { Button, CardContent, CardRoot } from "@heroui/react";
 import Script from "next/script";
 import { createContext, use, useState, useSyncExternalStore, type ReactNode } from "react";
-import { saveGoogleAccount } from "@/app/(app)/actions";
+import { saveGoogleAccount } from "@/actions/google";
 import { authorize, hasToken, MeetError, signOut, watchToken } from "@/lib/google-meet";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "./i18n";

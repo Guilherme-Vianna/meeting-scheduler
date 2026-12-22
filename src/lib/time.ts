@@ -20,6 +20,7 @@ export function fromLocal(s: string) {
   return new Date(2 * guess.getTime() - new Date(local(guess) + "Z").getTime());
 }
 
+export const monthOf = (d: Date) => local(d).slice(0, 7);
 export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
 export const weekday = (day: string) => new Date(day).getUTCDay();
 export const today = () => local(new Date()).slice(0, 10);

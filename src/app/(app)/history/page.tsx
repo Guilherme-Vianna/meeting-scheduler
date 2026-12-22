@@ -1,27 +1,23 @@
-import { and, desc, eq, lt } from "drizzle-orm";
 import Link from "next/link";
 import { Initials, PageHeader } from "@/components/bits";
 import { ClassItem, StatusChip } from "@/components/class-item";
 import { SearchList } from "@/components/search-list";
-import { requireUser } from "@/lib/auth";
-import { classList, logText } from "@/lib/classes";
-import { classes, db, logs, students, syncLogs } from "@/lib/db";
+import { requireUser } from "@/server/services/auth";
 import { getI18n } from "@/lib/lang";
 import { dayLabel, time } from "@/lib/time";
+import { classList } from "@/server/services/class-list";
+import { listActivity, logText } from "@/server/services/history";
+import { studentNames } from "@/server/services/students";
 
 export default async function HistoryPage({ searchParams }: PageProps<"/history">) {
   const user = await requireUser();
   const { t, lang } = await getI18n();
   const { view, student } = await searchParams;
   const studentId = Number(student) || undefined;
-  const table = view === "sync" ? syncLogs : logs;
   const [studentList, activity, past] = await Promise.all([
-    db.select({ id: students.id, name: students.name }).from(students).where(eq(students.userId, user.id)).orderBy(students.name),
-    view === "classes"
-      ? []
-      : db.select({ log: table, student: students.name }).from(table).innerJoin(students, eq(students.id, table.studentId))
-          .where(and(eq(students.userId, user.id), studentId ? eq(table.studentId, studentId) : undefined)).orderBy(desc(table.id)).limit(1000),
-    view === "classes" ? classList(user.id, and(lt(classes.startsAt, new Date()), studentId ? eq(classes.studentId, studentId) : undefined)) : [],
+    studentNames(user.id),
+    view === "classes" ? [] : listActivity(user.id, view === "sync" ? "sync" : "changes", studentId),
+    view === "classes" ? classList(user.id, { to: new Date(), studentId }) : [],
   ]);
   const items = view === "classes"
     ? past.reverse().map((c) => ({

@@ -1,14 +1,14 @@
 import { CardRoot } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { and, eq } from "drizzle-orm";
 import { Video } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Logo, PageHeader, Section } from "@/components/bits";
-import { classList, fillSchedules } from "@/lib/classes";
-import { classes, db, students } from "@/lib/db";
 import { getI18n } from "@/lib/lang";
 import { monthLabel } from "@/lib/time";
+import { classList } from "@/server/services/class-list";
+import { fillSchedules } from "@/server/services/schedule";
+import { studentByToken } from "@/server/services/students";
 
 export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
 
@@ -16,10 +16,10 @@ export const metadata: Metadata = { robots: { index: false }, referrer: "no-refe
 export default async function StudentCalendar({ params }: PageProps<"/c/[token]">) {
   const { token } = await params;
   const { t, lang } = await getI18n();
-  const [s] = await db.select().from(students).where(and(eq(students.shareToken, token), eq(students.active, true)));
+  const s = await studentByToken(token);
   if (!s) notFound();
   await fillSchedules(s.userId);
-  const list = (await classList(s.userId, and(eq(classes.studentId, s.id), eq(classes.status, "scheduled")))).filter((c) => !c.past);
+  const list = (await classList(s.userId, { studentId: s.id, status: "scheduled" })).filter((c) => !c.past);
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6 md:py-10">

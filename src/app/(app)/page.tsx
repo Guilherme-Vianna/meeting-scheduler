@@ -1,17 +1,17 @@
 import { CardContent, CardRoot } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
-import { and, eq, sql } from "drizzle-orm";
 import { CalendarClock, Layers } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DayList } from "@/components/day-list";
 import { ClassItem, MakeupList, MarkButtons, ShareButton } from "@/components/class-item";
 import { Initials, PageHeader, Section } from "@/components/bits";
-import { requireUser } from "@/lib/auth";
-import { classList, fillSchedules } from "@/lib/classes";
-import { classes, db, students } from "@/lib/db";
+import { requireUser } from "@/server/services/auth";
 import { getI18n } from "@/lib/lang";
 import { addDays, local, today } from "@/lib/time";
+import { classList, makeupCredits } from "@/server/services/class-list";
+import { fillSchedules } from "@/server/services/schedule";
+import { studentNames } from "@/server/services/students";
 
 function Alert({ icon, tone, children }: { icon: ReactNode; tone: string; children: ReactNode }) {
   return (
@@ -27,9 +27,9 @@ export default async function Today() {
   const { t } = await getI18n();
   await fillSchedules(user.id);
   const [scheduled, owed, studentRows] = await Promise.all([
-    classList(user.id, eq(classes.status, "scheduled")),
-    classList(user.id, and(eq(classes.status, "makeup"), eq(students.active, true), sql`not exists (select 1 from classes m where m.makeup_of = ${classes.id})`)),
-    db.select().from(students).where(and(eq(students.userId, user.id), eq(students.active, true))),
+    classList(user.id, { status: "scheduled" }),
+    makeupCredits(user.id),
+    studentNames(user.id, true),
   ]);
 
   const pending = scheduled.filter((c) => c.past);

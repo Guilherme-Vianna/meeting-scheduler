@@ -1,5 +1,4 @@
 import { CardContent, CardRoot } from "@heroui/react";
-import { and, desc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { Initials, PageHeader, Section } from "@/components/bits";
 import { StudentFields } from "@/components/student-fields";
@@ -7,22 +6,25 @@ import { ClassItem, ClassRow, MakeupList, StatusChip } from "@/components/class-
 import { ShareCalendar } from "@/components/meet";
 import { ScheduleForm } from "@/components/schedule-form";
 import { FormModal, Submit } from "@/components/ui";
-import { saveStudent, setActive } from "../../actions";
-import { requireUser } from "@/lib/auth";
-import { classList, counts, fillSchedules, logText, monthOf } from "@/lib/classes";
-import { classes, db, logs, students, type Status } from "@/lib/db";
+import { saveStudent, setActive } from "@/actions/students";
+import { requireUser } from "@/server/services/auth";
 import { getI18n } from "@/lib/lang";
-import { addDays, dayLabel, dayName, fromLocal, monthLabel, today, weekday, when } from "@/lib/time";
+import { addDays, dayLabel, dayName, fromLocal, monthLabel, monthOf, today, weekday, when } from "@/lib/time";
+import type { Status } from "@/server/data/schema";
+import { classList, counts } from "@/server/services/class-list";
+import { logText, studentLogs } from "@/server/services/history";
+import { fillSchedules } from "@/server/services/schedule";
+import { findStudent } from "@/server/services/students";
 
 export default async function StudentPage({ params }: PageProps<"/students/[id]">) {
   const user = await requireUser();
   const { t, lang } = await getI18n();
   const id = Number((await params).id);
   await fillSchedules(user.id);
-  const [[s], list, history] = await Promise.all([
-    db.select().from(students).where(and(eq(students.id, id), eq(students.userId, user.id))),
-    classList(user.id, eq(classes.studentId, id)),
-    db.select().from(logs).where(eq(logs.studentId, id)).orderBy(desc(logs.at)).limit(50),
+  const [s, list, history] = await Promise.all([
+    findStudent(user.id, id),
+    classList(user.id, { studentId: id }),
+    studentLogs(id),
   ]);
   if (!s) notFound();
 

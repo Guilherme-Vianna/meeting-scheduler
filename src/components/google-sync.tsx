@@ -4,7 +4,7 @@ import { Button, Label, ProgressBar } from "@heroui/react";
 import { CalendarSync } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
-import { listSync, saveSync } from "@/app/(app)/actions";
+import { listSync, saveSync } from "@/actions/google";
 import { MeetError, syncEvent } from "@/lib/google-meet";
 import type { Key } from "@/lib/i18n";
 import { useGoogle } from "./google-account";

@@ -1,18 +1,13 @@
 import { CardContent, CardRoot } from "@heroui/react";
-import { and, eq, ne } from "drizzle-orm";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { Initials, PageHeader, Section } from "@/components/bits";
 import { GoogleAccount } from "@/components/google-account";
 import { ThemePicker } from "@/components/theme-picker";
 import { Field, Submit } from "@/components/ui";
-import { logout } from "@/app/login/actions";
-import { requireUser } from "@/lib/auth";
-import { db, sessions, users } from "@/lib/db";
+import { changePassword, logout } from "@/actions/auth";
+import { requireUser } from "@/server/services/auth";
 import { getI18n } from "@/lib/lang";
-import { hashPassword, verifyPassword } from "@/lib/password";
 import { BR, ES, US } from "country-flag-icons/react/3x2";
-import { setLang } from "../actions";
+import { setLang } from "@/actions/settings";
 
 const languages = [["pt", "Português", BR], ["en", "English", US], ["es", "Español", ES]] as const;
 
@@ -22,19 +17,6 @@ const photos = [
   ["Igor Jacinto/Vice Governadoria", "CC0", "https://commons.wikimedia.org/wiki/File:Ana_Castela_-_Verão_Maior_Paraná_2026_(cropped)_2.jpg"],
   ["Multishow", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Ana_Castela_at_Lady_Night_in_2024_2.jpg"],
 ];
-
-async function changePassword(form: FormData) {
-  "use server";
-  const { id } = await requireUser();
-  const password = String(form.get("new"));
-  if (password !== form.get("repeat")) redirect("/settings?password=mismatch");
-  const [user] = await db.select().from(users).where(eq(users.id, id));
-  if (!verifyPassword(String(form.get("current")), user.passwordHash)) redirect("/settings?password=wrong");
-  await db.update(users).set({ passwordHash: hashPassword(password) }).where(eq(users.id, id));
-  // Logs out every other device
-  await db.delete(sessions).where(and(eq(sessions.userId, id), ne(sessions.token, (await cookies()).get("session")!.value)));
-  redirect("/settings?password=changed");
-}
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser();
