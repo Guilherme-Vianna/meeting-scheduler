@@ -166,6 +166,7 @@ const en = {
   searchStudents: "Search by name, email or phone",
   searchHistory: "Search the history",
   searchUsers: "Search by name or email",
+  pageOf: "Page {page} of {pages}",
   nothingFound: "Nothing found for “{q}”.",
   subject: "Subject",
   topic: "Topic",

@@ -167,6 +167,7 @@ const es: Messages = {
   searchStudents: "Buscar por nombre, correo o celular",
   searchHistory: "Buscar en el historial",
   searchUsers: "Buscar por nombre o correo",
+  pageOf: "Página {page} de {pages}",
   nothingFound: "Sin resultados para “{q}”.",
   subject: "Asunto",
   topic: "Tema",
