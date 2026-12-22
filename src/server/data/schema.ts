@@ -7,6 +7,7 @@ export const users = pgTable("users", {
   email: text().unique().notNull(),
   passwordHash: text().notNull(),
   googleEmail: text(),
+  googleToken: text(), // encrypted refresh token, null when Google is not connected
 });
 
 export const sessions = pgTable("sessions", {

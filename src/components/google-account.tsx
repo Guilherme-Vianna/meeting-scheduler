@@ -1,55 +1,11 @@
-"use client";
-
-import { Button, CardContent, CardRoot } from "@heroui/react";
-import Script from "next/script";
-import { createContext, use, useState, useSyncExternalStore, type ReactNode } from "react";
-import { saveGoogleAccount } from "@/actions/google";
-import { authorize, hasToken, MeetError, signOut, watchToken } from "@/lib/google-meet";
+import { CardContent, CardRoot } from "@heroui/react";
+import { connectGoogle, disconnectGoogle } from "@/actions/google";
+import { getI18n } from "@/lib/lang";
 import type { Key } from "@/lib/i18n";
-import { useI18n } from "./i18n";
+import { Submit } from "./ui";
 
-const Context = createContext<{ userId: number; email: string | null; ready: boolean; scriptError: boolean } | null>(null);
-
-export function GoogleProvider({ userId, email, children }: { userId: number; email: string | null; children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  const [scriptError, setScriptError] = useState(false);
-  return (
-    <Context value={{ userId, email, ready, scriptError }}>
-      <Script src="https://accounts.google.com/gsi/client" onReady={() => setReady(true)} onError={() => setScriptError(true)} />
-      {children}
-    </Context>
-  );
-}
-
-export function useGoogle() {
-  const { userId, email, ready, scriptError } = use(Context)!;
-  return {
-    email,
-    ready,
-    scriptError,
-    connected: useSyncExternalStore(watchToken, () => hasToken(userId, email), () => false),
-    // Must run directly in the click. Only `change` can replace the account in use.
-    connect: async (change = false) => {
-      const account = await authorize(userId, email, change);
-      if (account.email !== email) await saveGoogleAccount(account.email);
-      return account.accessToken;
-    },
-  };
-}
-
-export function GoogleAccount() {
-  const { t } = useI18n();
-  const { email, ready, scriptError, connected, connect } = useGoogle();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<Key>();
-  const open = async (change: boolean) => {
-    setError(undefined);
-    setPending(true);
-    await connect(change).catch((e) => setError(e instanceof MeetError && e.key !== "meet_failed" ? e.key : "google_failed"));
-    setPending(false);
-  };
-  const problem = scriptError ? "meet_script" : error;
-
+export async function GoogleAccount({ email, connected, error }: { email: string | null; connected: boolean; error?: Key }) {
+  const { t } = await getI18n();
   return (
     <CardRoot>
       <CardContent className="flex flex-col gap-4 p-5">
@@ -59,13 +15,13 @@ export function GoogleAccount() {
             {email && <p className={`text-sm ${connected ? "text-success" : "text-muted"}`}>{t(connected ? "googleConnected" : "googleDisconnected")}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {!connected && <Button size="sm" isDisabled={!ready || pending} onPress={() => open(false)}>{t("googleSignIn")}</Button>}
-            {email && <Button size="sm" variant="secondary" isDisabled={!ready || pending} onPress={() => open(true)}>{t("googleChange")}</Button>}
-            {connected && <Button size="sm" variant="danger-soft" isDisabled={pending} onPress={signOut}>{t("logout")}</Button>}
+            {!connected && <form action={connectGoogle.bind(null, false)}><Submit size="sm">{t("googleSignIn")}</Submit></form>}
+            {email && <form action={connectGoogle.bind(null, true)}><Submit size="sm" variant="secondary">{t("googleChange")}</Submit></form>}
+            {connected && <form action={disconnectGoogle}><Submit size="sm" variant="danger-soft">{t("logout")}</Submit></form>}
           </div>
         </div>
         {email && <p className="text-xs text-muted">{t("googleChangeText")}</p>}
-        {problem && <p role="alert" className="rounded-lg bg-danger/12 p-3 text-sm text-danger">{t(problem)}</p>}
+        {error && <p role="alert" className="rounded-lg bg-danger/12 p-3 text-sm text-danger">{t(error)}</p>}
       </CardContent>
     </CardRoot>
   );

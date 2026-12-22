@@ -1,10 +1,9 @@
-import type { Meet } from "@/lib/google-meet";
 import { getI18n } from "@/lib/lang";
 import { dayLabel, time } from "@/lib/time";
 import { findClass, insertClasses, updateClass } from "../data/classes";
 import type { Status } from "../data/schema";
 import { findStudent } from "../data/students";
-import { deleteEvents } from "./google";
+import { createMeet } from "./google";
 import { log } from "./history";
 import { findClassConflicts } from "./schedule";
 
@@ -43,10 +42,13 @@ export async function addClass(userId: number, studentId: number, startsAt: Date
   return [];
 }
 
-export async function saveClassMeet(userId: number, id: number, { googleEventId, meetLink }: Meet) {
-  const { c, s } = await findClass(userId, id);
-  await updateClass(c.id, { googleEventId, meetLink, googleSynced: c.googleSynced ?? "" });
-  await Promise.all([c.googleEventId !== googleEventId && deleteEvents(userId, [c]), log(s.id, "log_meet", { at: c.startsAt })]);
+// The class may already have its event in Google: it is updated
+export async function createClassMeet(userId: number, id: number) {
+  const [{ c, s }, { t }] = await Promise.all([findClass(userId, id), getI18n()]);
+  const draft = { title: t("classWith", { name: s.name }), start: c.startsAt.toISOString(), end: new Date(c.startsAt.getTime() + c.minutes * 60000).toISOString(), emails: s.email ? [s.email] : [] };
+  const result = await createMeet(userId, c.googleEventId, draft, true);
+  if (result.link) await Promise.all([updateClass(c.id, { meetLink: result.link, googleSynced: c.googleSynced ?? "" }), log(s.id, "log_meet", { at: c.startsAt })]);
+  return result;
 }
 
 export async function whatsappLink(userId: number, id: number) {

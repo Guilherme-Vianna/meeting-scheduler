@@ -1,84 +1,53 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as lib from "./google-api";
 
 const draft = { title: "Aula", start: "2026-12-23T14:00:00", end: "2026-12-23T15:00:00", timeZone: "America/Sao_Paulo", emails: ["aluno@exemplo.com"] };
 const link = "https://meet.google.com/abc-defg-hij";
 const reply = (status: number, body: object = {}) => new Response(JSON.stringify(body), { status });
-const popup = vi.fn();
-const revoke = vi.fn();
-const me = "prof@exemplo.com";
-const account = (email = me) => fetchMock.mockResolvedValueOnce(reply(200, { email }));
 const fetchMock = vi.fn<typeof fetch>();
 const calls = () => fetchMock.mock.calls.map(([url, init]) => `${init!.method} ${String(url).split("/events")[1]}`);
 const options = "?conferenceDataVersion=1&sendUpdates=all";
+const scope = "openid https://www.googleapis.com/auth/calendar.events";
+const id_token = `x.${Buffer.from(JSON.stringify({ email: "prof@exemplo.com" })).toString("base64url")}.x`;
 
-type Config = { callback: (r: object) => void; error_callback: (e: object) => void };
-function google(answer: (c: Config) => void, granted = true) {
-  popup.mockReset();
-  vi.stubGlobal("window", { google: { accounts: { oauth2: { initTokenClient: (c: Config) => ({ requestAccessToken: () => { popup(c); answer(c); } }), revoke, hasGrantedAllScopes: () => granted } } } });
-}
-const allow = (c: Config) => c.callback({ access_token: "tok", expires_in: "3600" });
-
-let lib: typeof import("./google-meet");
-beforeEach(async () => {
-  vi.resetModules();
+beforeEach(() => {
   vi.useFakeTimers();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  lib = await import("./google-meet");
+  vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
+  vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "client");
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-test("opens the popup in the click itself and reuses the token until it expires", async () => {
-  google(allow);
-  account();
-  const first = lib.authorize(1, null);
-  expect(popup).toHaveBeenCalledTimes(1);
-  expect(popup.mock.calls[0][0]).toMatchObject({ prompt: "select_account" });
-  expect(await first).toEqual({ accessToken: "tok", email: me });
-  await lib.authorize(1, me);
-  expect(popup).toHaveBeenCalledTimes(1);
-  vi.advanceTimersByTime(3600_000);
-  account();
-  await lib.authorize(1, me);
-  expect(popup).toHaveBeenCalledTimes(2);
-  expect(popup.mock.calls[1][0]).toMatchObject({ login_hint: me });
+test("a stored token is only readable with the client secret", () => {
+  const stored = lib.encrypt("token");
+  expect(stored).not.toBe(lib.encrypt("token"));
+  expect(lib.decrypt(stored)).toBe("token");
+  vi.stubEnv("GOOGLE_CLIENT_SECRET", "another");
+  expect(() => lib.decrypt(stored)).toThrow();
 });
 
-test("another app user never gets the previous user's token", async () => {
-  google(allow);
-  account();
-  await lib.authorize(1, me);
-  account();
-  await lib.authorize(2, me);
-  expect(popup).toHaveBeenCalledTimes(2);
+test("always asks for a refresh token, and for the account in use", () => {
+  const params = (email: string | null) => Object.fromEntries(new URL(lib.authUrl("http://x/api/google", "st", email)).searchParams);
+  expect(params("prof@exemplo.com")).toMatchObject({ access_type: "offline", prompt: "consent", login_hint: "prof@exemplo.com", state: "st" });
+  expect(params(null)).toMatchObject({ prompt: "consent select_account" });
 });
 
-test("another Google account is refused, unless changing it", async () => {
-  google(allow);
-  account("outra@exemplo.com");
-  await expect(lib.authorize(1, me)).rejects.toMatchObject({ key: "meet_otherAccount" });
-  expect(lib.hasToken(1, "outra@exemplo.com")).toBe(false);
-  account("outra@exemplo.com");
-  expect((await lib.authorize(1, me, true)).email).toBe("outra@exemplo.com");
-  lib.signOut();
-  expect(revoke).toHaveBeenCalledWith("tok");
-  expect(lib.hasToken(1, "outra@exemplo.com")).toBe(false);
+test("exchanges the code, and refuses a login without the calendar permission", async () => {
+  fetchMock.mockResolvedValueOnce(reply(200, { refresh_token: "r", scope, id_token })).mockResolvedValueOnce(reply(200, { refresh_token: "r", scope: "openid", id_token }));
+  expect(await lib.exchangeCode("c", "http://x")).toEqual({ refreshToken: "r", email: "prof@exemplo.com" });
+  await expect(lib.exchangeCode("c", "http://x")).rejects.toMatchObject({ key: "meet_denied" });
 });
 
-test.each([
-  ["meet_blocked", (c: Config) => c.error_callback({ type: "popup_failed_to_open" }), true],
-  ["meet_closed", (c: Config) => c.error_callback({ type: "popup_closed" }), true],
-  ["meet_denied", (c: Config) => c.callback({ error: "access_denied" }), true],
-  ["meet_denied", allow, false],
-  ["meet_failed", (c: Config) => c.callback({ error: "server_error" }), true],
-])("authorization error: %s", async (key, answer, granted) => {
-  google(answer, granted);
-  await expect(lib.authorize(1, me)).rejects.toMatchObject({ key });
+test("tells a revoked access from a temporary failure", async () => {
+  fetchMock.mockResolvedValueOnce(reply(400, { error: "invalid_grant" })).mockResolvedValueOnce(reply(503));
+  await expect(lib.refreshAccess("r")).rejects.toMatchObject({ key: "meet_expired" });
+  await expect(lib.refreshAccess("r")).rejects.toMatchObject({ key: "meet_failed" });
 });
 
 test("creates the event with Meet and invitations", async () => {
   fetchMock.mockResolvedValueOnce(reply(200, { hangoutLink: link }));
-  expect(await lib.createMeeting("tok", "id1", draft)).toEqual({ googleEventId: "id1", meetLink: link });
+  expect(await lib.createMeeting("tok", "id1", draft)).toBe(link);
   expect(calls()).toEqual([`POST ${options}`]);
   const init = fetchMock.mock.calls[0][1]!;
   expect(init.headers).toMatchObject({ Authorization: "Bearer tok" });
@@ -96,7 +65,7 @@ test("waits for a pending conference, up to a limit", async () => {
   fetchMock.mockResolvedValueOnce(reply(200)).mockResolvedValueOnce(reply(200)).mockResolvedValueOnce(reply(200, { hangoutLink: link }));
   const ok = lib.createMeeting("tok", "id1", draft);
   await vi.runAllTimersAsync();
-  expect((await ok).meetLink).toBe(link);
+  expect(await ok).toBe(link);
   expect(calls()).toEqual([`POST ${options}`, "GET /id1", "GET /id1"]);
 
   fetchMock.mockReset().mockImplementation(async () => reply(200));
@@ -104,17 +73,6 @@ test("waits for a pending conference, up to a limit", async () => {
   await vi.runAllTimersAsync();
   await never;
   expect(fetchMock).toHaveBeenCalledTimes(11);
-});
-
-test("401 forgets the token, so the next click authorizes again", async () => {
-  google(allow);
-  account();
-  await lib.authorize(1, me);
-  fetchMock.mockResolvedValueOnce(reply(401));
-  await expect(lib.createMeeting("tok", "id1", draft)).rejects.toMatchObject({ key: "meet_expired" });
-  account();
-  await lib.authorize(1, me);
-  expect(popup).toHaveBeenCalledTimes(2);
 });
 
 test("API and network failures", async () => {
@@ -125,7 +83,7 @@ test("API and network failures", async () => {
 
 test("trying again uses the event that already exists, updated if the form changed", async () => {
   fetchMock.mockResolvedValueOnce(reply(409)).mockResolvedValueOnce(reply(200, { hangoutLink: link }));
-  expect((await lib.createMeeting("tok", "id1", draft)).meetLink).toBe(link);
+  expect(await lib.createMeeting("tok", "id1", draft)).toBe(link);
   expect(calls()).toEqual([`POST ${options}`, "GET /id1"]);
 
   fetchMock.mockReset().mockResolvedValueOnce(reply(409)).mockResolvedValueOnce(reply(200, { hangoutLink: link }));

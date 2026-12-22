@@ -11,13 +11,13 @@ Built step by step: only build what Guilherme asks for, and ask before adding fe
 - UI: HeroUI v3 (`@heroui/react`, React Aria) on Tailwind v4, lucide icons, eight classic color themes in `globals.css` that follow system light/dark, plus nine joke themes with their own fonts and CSS effects in `fun-themes.css` that ignore it (list in `src/lib/themes.ts`; `data-color` on `<html>`, saved in `localStorage`, picked in Settings). No shadcn/ui, no Mantine.
 - Page changes animate with React `<ViewTransition>` in `(app)/layout.tsx`.
 - Database: Neon Postgres through Drizzle ORM over `postgres.js` (v3; v4 breaks drizzle-kit).
-- Server Components and Server Actions only. No API routes unless needed.
+- Server Components and Server Actions only. API routes only for what comes from outside: the return from Google and the cron.
 
 ## Layout
 
 Layers, each one calling only the next: page or component -> `src/actions` (only to change data) -> `src/server/services` -> `src/server/data`. Pages read straight from the services. ESLint blocks `drizzle-orm` and `src/server/data` (except types) in `src/app`, `src/components` and `src/actions`.
 
-- `src/actions/`: server actions, by subject. They only check the session, read the form, call a service and refresh or redirect. No rules and no queries.
+- `src/actions/`: server actions, by subject. They only check the session, read the form, call a service and refresh (`changed()`) or redirect. No rules and no queries.
 - `src/server/services/`: the rules. They take the `userId` first and never read forms. A plain query that a page needs is re-exported from here.
   - `auth.ts`: login, users, password, `currentUser()` (one query per request, shared by the layout and the page) and `requireUser()`.
   - `students.ts`, `classes.ts`: every change writes a row to `logs`.
@@ -27,7 +27,6 @@ Layers, each one calling only the next: page or component -> `src/actions` (only
 - `src/lib/time.ts`: all dates are shown and entered in `APP_TIMEZONE` (default America/Sao_Paulo).
 - `src/messages/{en,pt,es}.ts`: every text shown to the user. Never hardcode UI text: add a key to all three (TypeScript checks it). `"one|many"` is picked by `{n}`.
 - `src/lib/lang.ts`: `getI18n()` for server code (Settings choice in the `lang` cookie, else the browser language, else English). Client components use `useI18n()` from `src/components/i18n.tsx`.
-- `src/lib/google-meet.ts`: Google authorization popup and Calendar API calls, all in the browser. Tests in `google-meet.test.ts`.
 - `src/app/c/[token]/`: public read-only calendar of one student.
 - `src/lib/password.ts`: scrypt hash and verify.
 - `src/app/login/`: login page.
@@ -78,13 +77,14 @@ Layers, each one calling only the next: page or component -> `src/actions` (only
 
 ## Google Meet
 
-- Needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (read at build time). No client secret or refresh token; the access token lives only in memory, never in the database, `localStorage` or logs.
-- `authorize()` must run directly in the click, with no `await` before it, or the browser blocks the popup.
-- Trying again reuses the same event id, so Google never gets a second event. Saving again only calls the server action.
-- Every class is an event in the user's Google Calendar, one way (app to Google). `pendingSync()` in `src/server/services/google.ts` compares each class with `classes.google_synced` (what Google has now), so a change is never lost; `google_deletions` keeps the events of deleted classes. Missed, make-up and deactivated students' classes are removed from Google.
-- `src/components/google-sync.tsx` (in the `(app)` layout) sends the changes by itself while the token is alive (about 1 hour, lost on reload), else shows a notice that Google Calendar is behind, with a button, and a progress bar while sending. `saveSync()` writes one `sync_logs` row per class sent or failed, shown in History under "Google Calendar". Code that deletes classes must call `deleteEvents()`.
+- Needs `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `CRON_SECRET`. All Google calls run on the server (`src/server/data/google-api.ts`, tests beside it); the browser never gets a token.
+- Connecting: `connectGoogle()` redirects to Google, which returns to `src/app/api/google/route.ts`. The refresh token is saved in `users.google_token`, encrypted with a key made from the client secret (changing the secret means connecting again), together with the language used in event titles. Never log it or send it to the client.
+- Trying again reuses the same event id, so Google never gets a second event.
+- Every class is an event in the user's Google Calendar, one way (app to Google). The queue is in the database: classes whose `google_synced` (what Google has now) differs from what it must show, plus `google_deletions` for deleted classes. Several changes to one class are sent once. Missed, make-up and deactivated students' classes are removed from Google.
+- The job is `syncUser()` in `src/server/services/google.ts`: 25 events per batch, 5 at once, one job per user (advisory lock), one `sync_logs` row per class sent or failed, shown in History under "Google Calendar". Actions that change students or classes call `changed(userId)`, which runs it after the answer is sent. `src/app/api/sync/route.ts` runs it for everyone once a day (Vercel cron in `vercel.json`), for what failed and for new months.
+- When Google revokes the access, the token is erased and a notice asks to connect again. Code that deletes classes must call `deleteEvents()`.
 - The student is a guest of the event when they have an email, and gets Google's emails about new, changed and cancelled classes.
-- `users.google_email` is the Google account in use, shown in Settings. Signing in with another account is refused; "Use another account" there switches (`saveGoogleAccount()`), which creates every future class again in the new calendar.
+- `users.google_email` is the Google account in use, shown in Settings. Connecting another account is refused; "Use another account" there switches (`switchGoogleAccount()`), which creates every future class again in the new calendar.
 - `/c/<students.share_token>` is public: show only day, time and Meet link, never notes, email or phone. Inactive students get a 404.
 
 ## HeroUI with Server Components

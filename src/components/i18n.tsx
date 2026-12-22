@@ -2,7 +2,7 @@
 
 import { I18nProvider } from "@heroui/react";
 import { createContext, use, useEffect, type ReactNode } from "react";
-import { locales, translator, type Lang, type Messages } from "@/lib/i18n";
+import { locales, translate, type Lang, type Messages } from "@/lib/i18n";
 
 const Context = createContext<{ lang: Lang; messages: Messages } | null>(null);
 
@@ -13,5 +13,5 @@ export function LangProvider({ lang, messages, children }: { lang: Lang; message
 
 export function useI18n() {
   const { lang, messages } = use(Context)!;
-  return { lang, t: translator(messages) };
+  return { lang, t: translate(messages) };
 }

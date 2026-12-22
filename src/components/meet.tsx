@@ -4,12 +4,10 @@ import { Button, ModalBackdrop, ModalBody, ModalContainer, ModalDialog, ModalFoo
 import { buttonVariants } from "@heroui/styles";
 import { Check, Copy, MessageCircle, Video } from "lucide-react";
 import { useState } from "react";
-import { saveClassMeet } from "@/actions/classes";
-import { saveMeeting } from "@/actions/google";
+import { createClassMeet } from "@/actions/classes";
+import { createMeeting } from "@/actions/google";
 import type { ClassView } from "@/server/services/class-list";
-import { createMeeting, MeetError, type Draft, type Meet } from "@/lib/google-meet";
 import type { Key } from "@/lib/i18n";
-import { useGoogle } from "./google-account";
 import { useI18n } from "./i18n";
 import { Field } from "./ui";
 import { DayCalendar, TimeInput } from "./when-modal";
@@ -38,61 +36,34 @@ export function ShareCalendar({ path, phone }: { path: string; phone: string }) 
   );
 }
 
-// Creates the event in the user's Google Calendar, then saves it in the app. Saving again never creates another event.
-function useMeet(save: (meet: Meet, draft: Draft) => Promise<void>, eventId?: string) {
+function useMeet() {
   const { t } = useI18n();
-  const { ready, scriptError, connect } = useGoogle();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Key>();
-  const [attempt, setAttempt] = useState<{ id: string; sent: string }>();
-  const [created, setCreated] = useState<{ meet: Meet; draft: Draft }>();
-
+  const [link, setLink] = useState<string>();
   // Not a React transition: that would animate the page over the open modal
-  const run = async (work: () => Promise<void>) => {
+  const run = async (create: () => Promise<{ link?: string; error?: Key }>) => {
     setPending(true);
-    await work();
+    const result = await create().catch(() => ({ link: undefined, error: "meet_failed" as const }));
+    setLink(result.link);
+    setError(result.error);
     setPending(false);
   };
-  const store = async (meet: Meet, draft: Draft) => {
-    const saving = () => save(meet, draft);
-    await saving().catch(saving).then(() => setError(undefined), () => setError("meet_unsaved"));
-  };
-  const create = (draft: Draft) =>
-    run(async () => {
-      setError(undefined);
-      try {
-        const accessToken = await connect();
-        const sent = JSON.stringify(draft);
-        // A class may already have its event in Google: an empty `sent` updates it
-        const current = attempt ?? (eventId ? { id: eventId, sent: "" } : { id: crypto.randomUUID().replaceAll("-", ""), sent });
-        setAttempt(current);
-        const meet = await createMeeting(accessToken, current.id, draft, current.sent !== sent);
-        setCreated({ meet, draft });
-        await store(meet, draft);
-      } catch (e) {
-        setError(e instanceof MeetError ? e.key : "meet_failed");
-      }
-    });
-
   return {
-    ready,
     pending,
-    create,
+    run,
+    link,
     setError,
-    link: created?.meet.meetLink,
-    unsaved: Boolean(created && error),
-    reset: () => { setError(undefined); setAttempt(undefined); setCreated(undefined); },
+    reset: () => { setError(undefined); setLink(undefined); },
     status: (
       <>
-        {scriptError && <p role="alert" className="rounded-lg bg-danger/12 p-3 text-sm text-danger">{t("meet_script")}</p>}
-        {created && (
+        {link && (
           <div className="flex flex-wrap items-center gap-2">
-            <a href={created.meet.meetLink} target="_blank" rel="noreferrer" className="text-sm font-medium wrap-anywhere text-accent">{created.meet.meetLink}</a>
-            <CopyButton value={created.meet.meetLink} label={t("copyLink")} />
+            <a href={link} target="_blank" rel="noreferrer" className="text-sm font-medium wrap-anywhere text-accent">{link}</a>
+            <CopyButton value={link} label={t("copyLink")} />
           </div>
         )}
         {error && <p role="alert" className="rounded-lg bg-danger/12 p-3 text-sm text-danger">{t(error)}</p>}
-        {created && error && <Button size="sm" isPending={pending} className="self-start" onPress={() => run(() => store(created.meet, created.draft))}>{t("saveAgain")}</Button>}
       </>
     ),
   };
@@ -127,7 +98,7 @@ export function GiveClass({ c }: { c: ClassView }) {
 
 export function ClassMeet({ c }: { c: ClassView }) {
   const { t } = useI18n();
-  const meet = useMeet((m) => saveClassMeet(c.id, m), c.googleEventId);
+  const meet = useMeet();
   if (c.meetLink)
     return (
       <div className="flex flex-wrap gap-2">
@@ -142,14 +113,8 @@ export function ClassMeet({ c }: { c: ClassView }) {
           size="sm"
           variant="secondary"
           className="self-start"
-          isDisabled={!meet.ready}
           isPending={meet.pending}
-          onPress={() => meet.create({
-            title: t("classWith", { name: c.student }),
-            start: c.startsAt.toISOString(),
-            end: new Date(c.startsAt.getTime() + c.minutes * 60000).toISOString(),
-            emails: c.email ? [c.email] : [],
-          })}
+          onPress={() => meet.run(() => createClassMeet(c.id))}
         >
           <Video size={16} /> {t("createMeet")}
         </Button>
@@ -164,20 +129,27 @@ export function MeetingModal({ timeZone, day: initialDay }: { timeZone: string; 
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(initialDay);
-  const meet = useMeet(saveMeeting);
+  const meet = useMeet();
+  // Trying again keeps the id, so Google never gets a second meeting
+  const [attempt, setAttempt] = useState<{ id: string; sent: string }>();
 
   const submit = (form: FormData) => {
     const [start, end] = ["start", "end"].map((name) => `${day}T${String(form.get(name)).slice(0, 5)}:00`);
     const emails = [...new Set(String(form.get("participants")).split(/[\s,;]+/).filter(Boolean))];
     if (end <= start) return meet.setError("meet_endBeforeStart");
     if (!emails.every((e) => /^[^@\s]+@[^@\s]+\.[^@\s.]+$/.test(e))) return meet.setError("meet_badEmail");
-    meet.create({ title: String(form.get("title")).trim(), start, end, timeZone, emails });
+    const draft = { title: String(form.get("title")).trim(), start, end, timeZone, emails };
+    const sent = JSON.stringify(draft);
+    const { id, sent: before } = attempt ?? { id: crypto.randomUUID().replaceAll("-", ""), sent };
+    setAttempt({ id, sent });
+    meet.run(() => createMeeting(id, draft, before !== sent));
   };
   const toggle = (o: boolean) => {
     if (meet.pending) return;
     setOpen(o);
-    if (!o || meet.unsaved) return;
+    if (!o) return;
     setDay(initialDay);
+    setAttempt(undefined);
     meet.reset();
   };
 
@@ -205,7 +177,7 @@ export function MeetingModal({ timeZone, day: initialDay }: { timeZone: string; 
               </ModalBody>
               <ModalFooter>
                 <Button slot="close" variant="tertiary" isDisabled={meet.pending}>{t(meet.link ? "close" : "cancel")}</Button>
-                {!meet.link && <Button type="submit" isDisabled={!day || !meet.ready} isPending={meet.pending}>{t("newMeeting")}</Button>}
+                {!meet.link && <Button type="submit" isDisabled={!day} isPending={meet.pending}>{t("newMeeting")}</Button>}
               </ModalFooter>
             </form>
           </ModalDialog>

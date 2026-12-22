@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "./db";
 import { classes, googleDeletions, meetings, newEventId, students, users } from "./schema";
 
@@ -9,13 +9,39 @@ const wanted = sql<string>`case when ${classes.status} = 'done' or (${classes.st
   then concat_ws('|', extract(epoch from ${classes.startsAt})::bigint, ${classes.minutes}, ${students.name}, ${students.email}) else '' end`;
 
 // Classes that are past and were never in Google stay out of it.
+const outOfSync = (userId: number) =>
+  and(eq(students.userId, userId), sql`coalesce(${classes.googleSynced}, '') <> ${wanted}`, or(isNotNull(classes.googleSynced), gt(classes.startsAt, new Date())));
+
 export const classesOutOfSync = (userId: number) =>
   db
     .select({ eventId: classes.googleEventId, studentId: classes.studentId, wanted, synced: classes.googleSynced, name: students.name, email: students.email, startsAt: classes.startsAt, minutes: classes.minutes })
     .from(classes)
     .innerJoin(students, eq(students.id, classes.studentId))
-    .where(and(eq(students.userId, userId), sql`coalesce(${classes.googleSynced}, '') <> ${wanted}`, or(isNotNull(classes.googleSynced), gt(classes.startsAt, new Date()))))
+    .where(outOfSync(userId))
     .orderBy(asc(classes.startsAt));
+
+export async function countPending(userId: number) {
+  const [[a], [b]] = await Promise.all([
+    db.select({ n: count() }).from(classes).innerJoin(students, eq(students.id, classes.studentId)).where(outOfSync(userId)),
+    db.select({ n: count() }).from(googleDeletions).where(eq(googleDeletions.userId, userId)),
+  ]);
+  return a.n + b.n;
+}
+
+export async function getToken(userId: number) {
+  const [user] = await db.select({ token: users.googleToken }).from(users).where(eq(users.id, userId));
+  return user?.token ?? null;
+}
+export const setToken = (userId: number, googleToken: string | null) => db.update(users).set({ googleToken }).where(eq(users.id, userId));
+export const connectedUsers = () => db.select({ id: users.id }).from(users).where(isNotNull(users.googleToken));
+
+// Runs only if no other job of this user is running. The lock ends with the transaction, even if the server stops.
+export const withSyncLock = (userId: number, work: () => Promise<void>) =>
+  db.transaction(async (tx) => {
+    const [{ locked }] = await tx.execute<{ locked: boolean }>(sql`select pg_try_advisory_xact_lock(hashtext('google_sync'), ${userId}::int) as locked`);
+    if (locked) await work();
+    return locked;
+  });
 
 export const listDeletions = (userId: number) => db.select().from(googleDeletions).where(eq(googleDeletions.userId, userId));
 export const insertDeletions = (rows: (typeof googleDeletions.$inferInsert)[]) => db.insert(googleDeletions).values(rows).onConflictDoNothing();

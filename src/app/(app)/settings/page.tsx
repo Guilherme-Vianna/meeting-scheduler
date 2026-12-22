@@ -11,6 +11,8 @@ import { setLang } from "@/actions/settings";
 
 const languages = [["pt", "Português", BR], ["en", "English", US], ["es", "Español", ES]] as const;
 
+const googleErrors = ["google_failed", "meet_denied", "meet_otherAccount"] as const;
+
 const photos = [
   ["Edilson Rodrigues/Agência Senado", "CC BY 2.0", "https://commons.wikimedia.org/wiki/File:Virginia_Fonseca_na_CPI_das_BETS.jpg"],
   ["Andressa Anholete/Agência Senado", "CC BY 2.0", "https://commons.wikimedia.org/wiki/File:Virginia_Fonseca_na_CPI_das_BETS_02_(cropped).jpg"],
@@ -21,7 +23,7 @@ const photos = [
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser();
   const { t, lang } = await getI18n();
-  const { password } = await searchParams;
+  const { password, google } = await searchParams;
 
   return (
     <>
@@ -49,7 +51,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </div>
       </Section>
 
-      {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && <Section title={t("googleAccount")}><GoogleAccount /></Section>}
+      {process.env.GOOGLE_CLIENT_SECRET && <Section title={t("googleAccount")}><GoogleAccount email={user.googleEmail} connected={user.googleConnected} error={googleErrors.find((e) => e === google)} /></Section>}
 
       <Section title={t("changePassword")}>
         <CardRoot>

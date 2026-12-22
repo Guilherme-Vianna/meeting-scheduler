@@ -23,7 +23,6 @@ export async function toViews(query: ReturnType<typeof findClasses>) {
     topic: c.topic,
     notes: c.notes,
     meetLink: c.meetLink,
-    googleEventId: c.googleEventId,
     startsAt: c.startsAt,
     local: local(c.startsAt),
     day: dayLabel(c.startsAt, lang),

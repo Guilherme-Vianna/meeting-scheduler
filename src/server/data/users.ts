@@ -16,7 +16,7 @@ export async function passwordHashOf(id: number) {
 
 export async function userByToken(token: string) {
   const [user] = await db
-    .select({ id: users.id, name: users.name, email: users.email, googleEmail: users.googleEmail })
+    .select({ id: users.id, name: users.name, email: users.email, googleEmail: users.googleEmail, googleConnected: sql<boolean>`${users.googleToken} is not null` })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(eq(sessions.token, token));
