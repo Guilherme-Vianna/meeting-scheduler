@@ -43,10 +43,10 @@ export async function addClass(userId: number, studentId: number, startsAt: Date
   return [];
 }
 
-export async function saveClassMeet(userId: number, id: number, meet: Meet) {
+export async function saveClassMeet(userId: number, id: number, { googleEventId, meetLink }: Meet) {
   const { c, s } = await findClass(userId, id);
-  await updateClass(c.id, { ...meet, googleSynced: c.googleSynced ?? "" });
-  await Promise.all([c.googleEventId !== meet.googleEventId && deleteEvents(userId, [c]), log(s.id, "log_meet", { at: c.startsAt })]);
+  await updateClass(c.id, { googleEventId, meetLink, googleSynced: c.googleSynced ?? "" });
+  await Promise.all([c.googleEventId !== googleEventId && deleteEvents(userId, [c]), log(s.id, "log_meet", { at: c.startsAt })]);
 }
 
 export async function whatsappLink(userId: number, id: number) {

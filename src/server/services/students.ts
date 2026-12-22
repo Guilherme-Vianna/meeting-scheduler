@@ -9,8 +9,9 @@ import { fillSchedules, findConflicts } from "./schedule";
 export { findStudent, listStudents, studentByToken, studentNames } from "../data/students";
 
 export async function saveStudent(userId: number, id: number, values: { name: string; email: string; phone: string }) {
-  if (id) await Promise.all([updateStudent(userId, id, values), log(id, "log_updated")]);
-  else await log(await insertStudent({ ...values, userId }), "log_added");
+  if (!id) return void (await log(await insertStudent({ ...values, userId }), "log_added"));
+  const s = await findStudent(userId, id);
+  await Promise.all([updateStudent(userId, s.id, values), log(s.id, "log_updated")]);
 }
 
 // Deactivating removes the future classes the weekly schedule can create again; ones with details, moved or extra stay hidden.
