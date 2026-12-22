@@ -33,8 +33,8 @@ export async function saveSync(userId: number, results: SyncResult[]) {
   });
   const done = results.filter((r) => r.ok);
   await Promise.all([
-    google.clearDeletions(userId, done.map((d) => d.eventId)),
-    ...done.map((d) => google.setSynced(userId, d.eventId, d.wanted)),
+    done.length && google.clearDeletions(userId, done.map((d) => d.eventId)),
+    done.length && google.setSynced(userId, done),
     rows.length && insertSyncLogs(rows),
   ]);
 }

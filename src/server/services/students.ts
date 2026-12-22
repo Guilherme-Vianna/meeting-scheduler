@@ -1,5 +1,5 @@
 import { fromLocal, today } from "@/lib/time";
-import { deleteFutureRegular, deleteFutureUntouched, futureRegularIds, updateClass } from "../data/classes";
+import { deleteFutureRegular, deleteFutureUntouched, futureRegularIds, updateDetails } from "../data/classes";
 import type { Slot } from "../data/schema";
 import { findStudent, insertStudent, updateStudent } from "../data/students";
 import { deleteEvents } from "./google";
@@ -34,11 +34,10 @@ export async function saveSchedule(userId: number, id: number, slots: Slot[], mi
   // Planned subjects, topics, notes, Meet links and Google events follow the order of the classes
   if (removed.length) {
     const created = await futureRegularIds(s.id);
-    await Promise.all(created.slice(0, removed.length).map(({ id }, i) => {
-      const { subject, topic, notes, meetLink, googleEventId, googleSynced } = removed[i];
-      return updateClass(id, { subject, topic, notes, meetLink, googleEventId, googleSynced });
-    }));
-    await deleteEvents(userId, removed.slice(created.length));
+    await Promise.all([
+      updateDetails(created.slice(0, removed.length).map(({ id }, i) => ({ ...removed[i], id }))),
+      deleteEvents(userId, removed.slice(created.length)),
+    ]);
   }
   return [];
 }

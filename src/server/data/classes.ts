@@ -42,6 +42,16 @@ export const classTimes = (studentId: number) => db.select({ startsAt: classes.s
 export const insertClasses = (rows: (typeof classes.$inferInsert)[]) => db.insert(classes).values(rows);
 export const updateClass = (id: number, values: Partial<typeof classes.$inferInsert>) => db.update(classes).set(values).where(eq(classes.id, id));
 
+type Details = Pick<typeof classes.$inferSelect, "id" | "subject" | "topic" | "notes" | "meetLink" | "googleEventId" | "googleSynced">;
+
+// One query for all the classes
+export const updateDetails = (rows: Details[]) =>
+  db
+    .update(classes)
+    .set({ subject: sql`d.subject`, topic: sql`d.topic`, notes: sql`d.notes`, meetLink: sql`d."meetLink"`, googleEventId: sql`d."googleEventId"`, googleSynced: sql`d."googleSynced"` })
+    .from(sql`jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as d(id int, subject text, topic text, notes text, "meetLink" text, "googleEventId" text, "googleSynced" text)`)
+    .where(sql`${classes.id} = d.id`);
+
 const futureRegular = (studentId: number) =>
   and(eq(classes.studentId, studentId), eq(classes.status, "scheduled"), eq(classes.regular, true), isNull(classes.movedFrom), gt(classes.startsAt, new Date()));
 

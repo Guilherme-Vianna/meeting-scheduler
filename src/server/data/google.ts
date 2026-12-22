@@ -22,8 +22,13 @@ export const insertDeletions = (rows: (typeof googleDeletions.$inferInsert)[]) =
 export const clearDeletions = (userId: number, eventIds: string[]) =>
   db.delete(googleDeletions).where(and(eq(googleDeletions.userId, userId), inArray(googleDeletions.googleEventId, eventIds)));
 
-export const setSynced = (userId: number, eventId: string, googleSynced: string) =>
-  db.update(classes).set({ googleSynced }).where(and(eq(classes.googleEventId, eventId), inArray(classes.studentId, ownStudents(userId))));
+// One query for the whole batch
+export const setSynced = (userId: number, done: { eventId: string; wanted: string }[]) =>
+  db
+    .update(classes)
+    .set({ googleSynced: sql`d.wanted` })
+    .from(sql`jsonb_to_recordset(${JSON.stringify(done)}::text::jsonb) as d("eventId" text, wanted text)`)
+    .where(and(sql`${classes.googleEventId} = d."eventId"`, inArray(classes.studentId, ownStudents(userId))));
 
 export const insertMeeting = (values: typeof meetings.$inferInsert) => db.insert(meetings).values(values).onConflictDoNothing();
 
