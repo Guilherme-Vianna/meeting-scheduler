@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "./db";
 import { classes, googleDeletions, meetings, newEventId, students, users } from "./schema";
 
@@ -8,9 +8,17 @@ const ownStudents = (userId: number) => db.select({ id: students.id }).from(stud
 const wanted = sql<string>`case when ${classes.status} = 'done' or (${classes.status} = 'scheduled' and ${students.active})
   then concat_ws('|', extract(epoch from ${classes.startsAt})::bigint, ${classes.minutes}, ${students.name}, ${students.email}) else '' end`;
 
+// Future classes without a Meet link are sent too, to get one.
 // Classes that are past and were never in Google stay out of it.
 const outOfSync = (userId: number) =>
-  and(eq(students.userId, userId), sql`coalesce(${classes.googleSynced}, '') <> ${wanted}`, or(isNotNull(classes.googleSynced), gt(classes.startsAt, new Date())));
+  and(
+    eq(students.userId, userId),
+    or(
+      sql`coalesce(${classes.googleSynced}, '') <> ${wanted}`,
+      and(isNull(classes.meetLink), eq(classes.status, "scheduled"), eq(students.active, true), gt(classes.startsAt, new Date())),
+    ),
+    or(isNotNull(classes.googleSynced), gt(classes.startsAt, new Date())),
+  );
 
 export const classesOutOfSync = (userId: number) =>
   db
@@ -49,11 +57,11 @@ export const clearDeletions = (userId: number, eventIds: string[]) =>
   db.delete(googleDeletions).where(and(eq(googleDeletions.userId, userId), inArray(googleDeletions.googleEventId, eventIds)));
 
 // One query for the whole batch
-export const setSynced = (userId: number, done: { eventId: string; wanted: string }[]) =>
+export const setSynced = (userId: number, done: { eventId: string; wanted: string; link?: string }[]) =>
   db
     .update(classes)
-    .set({ googleSynced: sql`d.wanted` })
-    .from(sql`jsonb_to_recordset(${JSON.stringify(done)}::text::jsonb) as d("eventId" text, wanted text)`)
+    .set({ googleSynced: sql`d.wanted`, meetLink: sql`coalesce(d.link, ${classes.meetLink})` })
+    .from(sql`jsonb_to_recordset(${JSON.stringify(done)}::text::jsonb) as d("eventId" text, wanted text, link text)`)
     .where(and(sql`${classes.googleEventId} = d."eventId"`, inArray(classes.studentId, ownStudents(userId))));
 
 export const insertMeeting = (values: typeof meetings.$inferInsert) => db.insert(meetings).values(values).onConflictDoNothing();

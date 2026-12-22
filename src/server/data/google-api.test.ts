@@ -86,25 +86,32 @@ test("trying again uses the event that already exists, updated if the form chang
   expect(await lib.createMeeting("tok", "id1", draft)).toBe(link);
   expect(calls()).toEqual([`POST ${options}`, "GET /id1"]);
 
-  fetchMock.mockReset().mockResolvedValueOnce(reply(409)).mockResolvedValueOnce(reply(200, { hangoutLink: link }));
-  await lib.createMeeting("tok", "id1", draft, true);
-  expect(calls()).toEqual([`POST ${options}`, `PATCH /id1${options}`]);
+  fetchMock.mockReset().mockResolvedValueOnce(reply(409)).mockImplementation(async () => reply(200, { hangoutLink: link }));
+  expect(await lib.createMeeting("tok", "id1", draft, true)).toBe(link);
+  expect(calls()).toEqual([`POST ${options}`, "GET /id1", `PATCH /id1${options}`]);
+  expect(JSON.parse(String(fetchMock.mock.calls[2][1]!.body))).not.toHaveProperty("conferenceData");
 });
 
 test("sync creates, updates and deletes the event", async () => {
-  fetchMock.mockResolvedValueOnce(reply(200));
-  await lib.syncEvent("tok", "id1", draft, "", true);
-  expect(calls()).toEqual(["POST ?sendUpdates=all"]);
+  fetchMock.mockResolvedValueOnce(reply(200, { hangoutLink: link }));
+  expect(await lib.syncEvent("tok", "id1", draft, "", true)).toBe(link);
+  expect(calls()).toEqual([`POST ${options}`]);
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]!.body)).conferenceData.createRequest.requestId).toBe("id1");
   expect(JSON.parse(String(fetchMock.mock.calls[0][1]!.body)).attendees).toEqual([{ email: "aluno@exemplo.com" }]);
 
+  const quiet = options.replace("all", "none");
   const guests = [{ email: "antigo@exemplo.com" }, { email: "mae@exemplo.com", responseStatus: "accepted" }];
   fetchMock.mockReset().mockResolvedValueOnce(reply(409)).mockResolvedValueOnce(reply(200, { attendees: guests })).mockResolvedValueOnce(reply(200));
   await lib.syncEvent("tok", "id1", draft, "Antigo@exemplo.com", false);
-  expect(calls()).toEqual(["POST ?sendUpdates=none", "GET /id1", "PATCH /id1?sendUpdates=none"]);
-  expect(JSON.parse(String(fetchMock.mock.calls[2][1]!.body))).toMatchObject({ status: "confirmed", summary: "Aula", attendees: [guests[1], { email: "aluno@exemplo.com" }] });
+  expect(calls()).toEqual([`POST ${quiet}`, "GET /id1", `PATCH /id1${quiet}`]);
+  expect(JSON.parse(String(fetchMock.mock.calls[2][1]!.body))).toMatchObject({ status: "confirmed", summary: "Aula", attendees: [guests[1], { email: "aluno@exemplo.com" }], conferenceData: {} });
+
+  fetchMock.mockReset().mockResolvedValueOnce(reply(409)).mockImplementation(async () => reply(200, { hangoutLink: link }));
+  expect(await lib.syncEvent("tok", "id1", draft, "", false)).toBe(link);
+  expect(JSON.parse(String(fetchMock.mock.calls[2][1]!.body))).not.toHaveProperty("conferenceData");
 
   fetchMock.mockReset().mockResolvedValueOnce(reply(410)).mockResolvedValueOnce(reply(500));
   await lib.syncEvent("tok", "id1", null, "", true);
-  expect(calls()).toEqual(["DELETE /id1?sendUpdates=all"]);
+  expect(calls()).toEqual([`DELETE /id1${options}`]);
   await expect(lib.syncEvent("tok", "id1", null, "", true)).rejects.toMatchObject({ key: "meet_failed" });
 });

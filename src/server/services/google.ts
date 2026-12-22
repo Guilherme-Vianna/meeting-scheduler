@@ -67,7 +67,7 @@ async function pendingSync(userId: number) {
       oldEmail: r.synced?.split("|").pop() ?? "",
       start: startsAt.toISOString(),
       end: new Date(startsAt.getTime() + minutes * 60000).toISOString(),
-      notify: startsAt > new Date(),
+      notify: startsAt > new Date() && r.synced !== r.wanted, // no email when only the Meet link is missing
     })),
   ];
 }
@@ -77,18 +77,22 @@ async function pendingSync(userId: number) {
 export async function syncUser(userId: number) {
   if (!(await google.getToken(userId))) return;
   const failed = new Set<string>();
-  const next = async () => (await pendingSync(userId)).filter((p) => !failed.has(p.eventId)).slice(0, BATCH);
+  const noLink = new Set<string>(); // Google was still creating the link: the next job gets it
+  const next = async () => (await pendingSync(userId)).filter((p) => !failed.has(p.eventId) && !(p.synced === p.wanted && noLink.has(p.eventId))).slice(0, BATCH);
   if (!(await next()).length) return;
   const { accessToken, lang } = await access(userId);
   const t = translate(messages[lang]);
   do {
     const ran = await google.withSyncLock(userId, async () => {
       const ops = await next();
-      const done: typeof ops = [];
+      const done: ((typeof ops)[number] & { link?: string })[] = [];
       for (let i = 0; i < ops.length; i += AT_ONCE)
         await Promise.all(ops.slice(i, i + AT_ONCE).map(async (p) => {
           const event = p.wanted ? { title: t("classWith", { name: p.name }), start: p.start, end: p.end, emails: p.email ? [p.email] : [] } : null;
-          await api.syncEvent(accessToken, p.eventId, event, p.oldEmail, p.notify).then(() => done.push(p), () => failed.add(p.eventId));
+          await api.syncEvent(accessToken, p.eventId, event, p.oldEmail, p.notify).then((link) => {
+            done.push({ ...p, link });
+            if (!link) noLink.add(p.eventId);
+          }, () => failed.add(p.eventId));
         }));
       const rows = ops.flatMap((p) => {
         const key: Key = failed.has(p.eventId) ? "sync_error" : !p.wanted ? "sync_removed" : p.synced ? "sync_updated" : "sync_created";
@@ -96,7 +100,7 @@ export async function syncUser(userId: number) {
       });
       await Promise.all([
         done.length && google.clearDeletions(userId, done.map((d) => d.eventId)),
-        done.length && google.setSynced(userId, done.map(({ eventId, wanted }) => ({ eventId, wanted }))),
+        done.length && google.setSynced(userId, done.map(({ eventId, wanted, link }) => ({ eventId, wanted, link }))),
         rows.length && insertSyncLogs(rows),
       ]);
     });

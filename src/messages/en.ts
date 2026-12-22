@@ -213,7 +213,7 @@ const en = {
   googleDisconnected: "Disconnected",
   googleSignIn: "Connect",
   googleChange: "Use another account",
-  googleChangeText: "Google Calendar and Meet use this account. When you switch, future classes are created in the new calendar and their Meet links must be created again. Events already in the old calendar stay there: delete them in Google Calendar.",
+  googleChangeText: "Google Calendar and Meet use this account. When you switch, future classes are created in the new calendar with new Meet links. Events already in the old calendar stay there: delete them in Google Calendar.",
   google_failed: "Could not connect to Google. Try again.",
   meet_otherAccount: "This is not the Google account in use. Choose the same one, or switch accounts in Settings.",
 };

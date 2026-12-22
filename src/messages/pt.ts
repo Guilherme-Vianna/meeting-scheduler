@@ -214,7 +214,7 @@ const pt: Messages = {
   googleDisconnected: "Desconectada",
   googleSignIn: "Conectar",
   googleChange: "Usar outra conta",
-  googleChangeText: "O Google Agenda e o Meet usam esta conta. Ao trocar, as próximas aulas são criadas na agenda nova e os links do Meet delas precisam ser criados de novo. Os eventos que já estão na agenda antiga continuam lá: apague-os no Google Agenda.",
+  googleChangeText: "O Google Agenda e o Meet usam esta conta. Ao trocar, as próximas aulas são criadas na agenda nova com novos links do Meet. Os eventos que já estão na agenda antiga continuam lá: apague-os no Google Agenda.",
   google_failed: "Não foi possível conectar ao Google. Tente de novo.",
   meet_otherAccount: "Esta não é a conta do Google em uso. Escolha a mesma conta ou troque em Ajustes.",
 };

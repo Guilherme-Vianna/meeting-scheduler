@@ -58,4 +58,4 @@ const futureRegular = (studentId: number) =>
 export const futureRegularIds = (studentId: number) => db.select({ id: classes.id }).from(classes).where(futureRegular(studentId)).orderBy(classes.startsAt);
 export const deleteFutureRegular = (studentId: number) => db.delete(classes).where(futureRegular(studentId)).returning();
 export const deleteFutureUntouched = (studentId: number) =>
-  db.delete(classes).where(and(futureRegular(studentId), eq(classes.subject, ""), eq(classes.topic, ""), eq(classes.notes, ""), isNull(classes.meetLink))).returning();
+  db.delete(classes).where(and(futureRegular(studentId), eq(classes.subject, ""), eq(classes.topic, ""), eq(classes.notes, ""))).returning();

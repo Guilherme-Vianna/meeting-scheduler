@@ -214,7 +214,7 @@ const es: Messages = {
   googleDisconnected: "Desconectada",
   googleSignIn: "Conectar",
   googleChange: "Usar otra cuenta",
-  googleChangeText: "Google Calendar y Meet usan esta cuenta. Al cambiarla, las próximas clases se crean en el calendario nuevo y sus enlaces de Meet deben crearse de nuevo. Los eventos que ya están en el calendario anterior siguen allí: bórralos en Google Calendar.",
+  googleChangeText: "Google Calendar y Meet usan esta cuenta. Al cambiarla, las próximas clases se crean en el calendario nuevo con nuevos enlaces de Meet. Los eventos que ya están en el calendario anterior siguen allí: bórralos en Google Calendar.",
   google_failed: "No se pudo conectar con Google. Inténtalo de nuevo.",
   meet_otherAccount: "Esta no es la cuenta de Google en uso. Elige la misma cuenta o cámbiala en Ajustes.",
 };

@@ -74,20 +74,23 @@ async function call(accessToken: string, path: string, method = "GET", body?: ob
   return res;
 }
 
+const newMeet = (id: string) => ({ createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } } });
+
 // Trying again with the same id never creates a second event: Google answers 409 and the first one is used,
-// updated when the form changed in between.
+// updated when the form changed in between. A Meet link already in the event is kept.
 export async function createMeeting(accessToken: string, id: string, { title, start, end, timeZone, emails }: Draft, changed = false) {
   const body = {
     summary: title,
     start: { dateTime: start, timeZone },
     end: { dateTime: end, timeZone },
     attendees: emails.map((email) => ({ email })),
-    conferenceData: { createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } } },
   };
   const options = "conferenceDataVersion=1&sendUpdates=all";
-  let res = await call(accessToken, `?${options}`, "POST", { id, ...body });
-  if (res.status === 409) res = changed ? await call(accessToken, `/${id}?${options}`, "PATCH", { status: "confirmed", ...body }) : await call(accessToken, `/${id}`);
+  let res = await call(accessToken, `?${options}`, "POST", { id, ...body, conferenceData: newMeet(id) });
+  const exists = res.status === 409;
+  if (exists) res = await call(accessToken, `/${id}`);
   let event = await res.json();
+  if (exists && changed) event = await (await call(accessToken, `/${id}?${options}`, "PATCH", { status: "confirmed", ...body, ...(!event.hangoutLink && { conferenceData: newMeet(id) }) })).json();
   for (let i = 0; !event.hangoutLink && i < 10; i++) {
     await new Promise((r) => setTimeout(r, 1000));
     event = await (await call(accessToken, `/${id}`)).json();
@@ -97,16 +100,25 @@ export async function createMeeting(accessToken: string, id: string, { title, st
 }
 
 // Creates or updates the event, or deletes it when there is no draft. "confirmed" brings back an event deleted before.
+// Returns the Meet link: the one already in the event, or a new one (undefined while Google is still creating it).
 // Guests she added in Google stay: only the student's email is replaced (`oldEmail` is the one sent last time).
-export async function syncEvent(accessToken: string, id: string, event: Draft | null, oldEmail: string, notify: boolean) {
-  const options = `sendUpdates=${notify ? "all" : "none"}`;
-  if (!event) return void (await call(accessToken, `/${id}?${options}`, "DELETE"));
+export async function syncEvent(accessToken: string, id: string, event: Draft | null, oldEmail: string, notify: boolean): Promise<string | undefined> {
+  const options = `conferenceDataVersion=1&sendUpdates=${notify ? "all" : "none"}`;
+  if (!event) {
+    await call(accessToken, `/${id}?${options}`, "DELETE");
+    return;
+  }
   const body = { status: "confirmed", summary: event.title, start: { dateTime: event.start }, end: { dateTime: event.end } };
   const invited = event.emails.map((email) => ({ email }));
-  const res = await call(accessToken, `?${options}`, "POST", { id, ...body, attendees: invited });
-  if (res.status !== 409) return;
-  const { attendees = [] }: { attendees?: { email: string }[] } = await (await call(accessToken, `/${id}`)).json();
+  const res = await call(accessToken, `?${options}`, "POST", { id, ...body, attendees: invited, conferenceData: newMeet(id) });
+  if (res.status !== 409) return (await res.json()).hangoutLink;
+  const { attendees = [], hangoutLink }: { attendees?: { email: string }[]; hangoutLink?: string } = await (await call(accessToken, `/${id}`)).json();
   const has = (list: string[], email: string) => list.some((e) => e.toLowerCase() === email.toLowerCase());
   const kept = attendees.filter((a) => has(event.emails, a.email) || !has([oldEmail], a.email));
-  await call(accessToken, `/${id}?${options}`, "PATCH", { ...body, attendees: [...kept, ...invited.filter((i) => !has(kept.map((a) => a.email), i.email))] });
+  const patched = await call(accessToken, `/${id}?${options}`, "PATCH", {
+    ...body,
+    attendees: [...kept, ...invited.filter((i) => !has(kept.map((a) => a.email), i.email))],
+    ...(!hangoutLink && { conferenceData: newMeet(id) }),
+  });
+  return (await patched.json()).hangoutLink;
 }
