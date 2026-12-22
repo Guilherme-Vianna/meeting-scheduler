@@ -1,1 +1,6 @@
-{ "framework": "nextjs", "regions": ["gru1"], "crons": [{ "path": "/api/sync", "schedule": "0 7 * * *" }] }
+{
+  "framework": "nextjs",
+  "regions": ["gru1"],
+  "git": { "deploymentEnabled": { "**": false, "main": true } },
+  "crons": [{ "path": "/api/sync", "schedule": "0 7 * * *" }]
+}

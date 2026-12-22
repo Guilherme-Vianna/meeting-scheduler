@@ -31,7 +31,7 @@ Layers, each one calling only the next: page or component -> `src/actions` (only
 - `src/lib/password.ts`: scrypt hash and verify.
 - `src/app/login/`: login page.
 - `src/app/(app)/`: pages behind login (Today, Calendar, Students, History, Users, Settings). `layout.tsx` checks the session and renders the sidebar / mobile bottom bar (`nav.tsx`).
-- `src/components/`: `ui.tsx` (Field, Choice, Submit, FormModal), `class-item.tsx` (class details modal and actions), `schedule-form.tsx` (weekly schedule with conflict check), `when-modal.tsx` (day and time picker with conflict check), `meet.tsx` (create meeting, class Meet link, student link), `day-list.tsx` (classes grouped by day, on Today and the calendar's Agenda), `search-list.tsx` (instant search on Students, History and Users), `student-fields.tsx` (student form, phone with country flag), `theme-picker.tsx`, `bits.tsx`.
+- `src/components/`: `ui.tsx` (Field, Choice, Submit, FormModal), `class-item.tsx` (class details modal and actions), `schedule-form.tsx` (weekly schedule with conflict check), `when-modal.tsx` (day and time picker with conflict check), `meet.tsx` (create meeting, class Meet link, student link), `day-list.tsx` (classes grouped by day, on Today and the calendar's Agenda), `search-list.tsx` (instant search on Students, History and Users, 50 items per page), `student-fields.tsx` (student form, phone with country flag), `theme-picker.tsx`, `bits.tsx`.
 - `scripts/create-user.mjs`: creates a user from the command line.
 
 ## Auth rules
@@ -48,7 +48,7 @@ Layers, each one calling only the next: page or component -> `src/actions` (only
 - `npm run db:generate -- --name what_changed`: after changing `src/server/data/schema.ts`, creates the migration in `drizzle/`. Read the SQL and commit it together; CI fails if it is missing.
 - `npm run db:migrate`: applies the migrations not applied yet. Vercel runs it before each production build (`vercel-build`), and a failed migration stops the deploy. The old version is still online meanwhile, so only add things; remove a column in a later deploy. Never use `drizzle-kit push`: on the real database it offers to truncate `students`.
 - `npm run create-user -- email password "Name"`: create a user.
-- `npm run lint`, `npm test`, `npm run build`: checks before pushing. CI runs lint and tests.
+- `npm run lint`, `npm test`, `npm run build`: checks before pushing. CI runs all of them on every push. `vercel-build` runs lint and tests before the migrations and the build, so nothing goes online when they fail. Only `main` is deployed: previews are off in `vercel.json`.
 
 `DATABASE_URL` lives only in `.env.local` (gitignored). Vercel needs it too, or the build fails with "reading 'options'". Never commit it; the repo is public.
 

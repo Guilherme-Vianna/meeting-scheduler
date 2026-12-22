@@ -14,3 +14,7 @@ jobs:
       - run: npm test
       - name: Schema changes have a migration
         run: npm run db:generate && test -z "$(git status --porcelain drizzle)"
+      - name: Build
+        run: npm run build
+        env:
+          DATABASE_URL: postgres://ci:ci@localhost:5432/ci # never opened: the build only needs it to exist
