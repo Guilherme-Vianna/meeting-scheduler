@@ -5,7 +5,7 @@ import { ClassItem, StatusChip } from "@/components/class-item";
 import { SearchList } from "@/components/search-list";
 import { requireUser } from "@/lib/auth";
 import { classList, logText } from "@/lib/classes";
-import { classes, db, logs, students } from "@/lib/db";
+import { classes, db, logs, students, syncLogs } from "@/lib/db";
 import { getI18n } from "@/lib/lang";
 import { dayLabel, time } from "@/lib/time";
 
@@ -14,12 +14,13 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
   const { t, lang } = await getI18n();
   const { view, student } = await searchParams;
   const studentId = Number(student) || undefined;
+  const table = view === "sync" ? syncLogs : logs;
   const [studentList, activity, past] = await Promise.all([
     db.select({ id: students.id, name: students.name }).from(students).where(eq(students.userId, user.id)).orderBy(students.name),
     view === "classes"
       ? []
-      : db.select({ log: logs, student: students.name }).from(logs).innerJoin(students, eq(students.id, logs.studentId))
-          .where(and(eq(students.userId, user.id), studentId ? eq(logs.studentId, studentId) : undefined)).orderBy(desc(logs.at)).limit(1000),
+      : db.select({ log: table, student: students.name }).from(table).innerJoin(students, eq(students.id, table.studentId))
+          .where(and(eq(students.userId, user.id), studentId ? eq(table.studentId, studentId) : undefined)).orderBy(desc(table.id)).limit(1000),
     view === "classes" ? classList(user.id, and(lt(classes.startsAt, new Date()), studentId ? eq(classes.studentId, studentId) : undefined)) : [],
   ]);
   const items = view === "classes"
@@ -58,16 +59,17 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
   return (
     <>
       <PageHeader title={t("history")} subtitle={t("historyIntro")} />
-      <div className="mb-3 flex gap-2">
-        <Link href={link(undefined, studentId)} className={pill(view !== "classes")}>{t("changes")}</Link>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <Link href={link(undefined, studentId)} className={pill(view !== "classes" && view !== "sync")}>{t("changes")}</Link>
         <Link href={link("classes", studentId)} className={pill(view === "classes")}>{t("pastClasses")}</Link>
+        <Link href={link("sync", studentId)} className={pill(view === "sync")}>{t("syncLog")}</Link>
       </div>
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
         <Link href={link(view as string)} className={`shrink-0 ${pill(!studentId)}`}>{t("allStudents")}</Link>
         {studentList.map((s) => <Link key={s.id} href={link(view as string, s.id)} className={`shrink-0 ${pill(studentId === s.id)}`}>{s.name}</Link>)}
       </div>
 
-      <SearchList key={String(view)} label={t("searchHistory")} empty={t(view === "classes" ? "noPast" : "nothingRecorded")} className="card gap-0 bg-surface p-2" items={items} />
+      <SearchList key={String(view)} label={t("searchHistory")} empty={t(view === "classes" ? "noPast" : view === "sync" ? "noSync" : "nothingRecorded")} className="card gap-0 bg-surface p-2" items={items} />
     </>
   );
 }

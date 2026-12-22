@@ -62,6 +62,8 @@ export const classes = pgTable("classes", {
 export const googleDeletions = pgTable("google_deletions", {
   googleEventId: text().primaryKey(),
   userId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+  studentId: integer().references(() => students.id, { onDelete: "set null" }),
+  startsAt: timestamp({ withTimezone: true }),
 });
 
 export const meetings = pgTable("meetings", {
@@ -76,6 +78,14 @@ export const meetings = pgTable("meetings", {
 });
 
 export const logs = pgTable("logs", {
+  id: serial().primaryKey(),
+  studentId: integer().notNull().references(() => students.id, { onDelete: "cascade" }),
+  at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  text: text().notNull(),
+});
+
+// What was sent to Google Calendar, one row per class
+export const syncLogs = pgTable("sync_logs", {
   id: serial().primaryKey(),
   studentId: integer().notNull().references(() => students.id, { onDelete: "cascade" }),
   at: timestamp({ withTimezone: true }).notNull().defaultNow(),

@@ -5,10 +5,10 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { fillSchedules, findClassConflicts, findConflicts, log } from "@/lib/classes";
-import { classes, db, googleDeletions, meetings, newEventId, students, users, type Status } from "@/lib/db";
+import { classes, db, googleDeletions, meetings, newEventId, students, syncLogs, users, type Status } from "@/lib/db";
 import type { Draft, Meet } from "@/lib/google-meet";
 import { pendingSync } from "@/lib/google-sync";
-import type { Lang } from "@/lib/i18n";
+import type { Key, Lang } from "@/lib/i18n";
 import { getI18n } from "@/lib/lang";
 import { dayLabel, fromLocal, time, today } from "@/lib/time";
 
@@ -38,8 +38,8 @@ async function ownStudent(id: number) {
   return s;
 }
 
-async function deleteEvents(userId: number, removed: { googleEventId: string }[]) {
-  if (removed.length) await db.insert(googleDeletions).values(removed.map(({ googleEventId }) => ({ googleEventId, userId }))).onConflictDoNothing();
+async function deleteEvents(userId: number, removed: (typeof classes.$inferSelect)[]) {
+  if (removed.length) await db.insert(googleDeletions).values(removed.map(({ googleEventId, studentId, startsAt }) => ({ googleEventId, userId, studentId, startsAt }))).onConflictDoNothing();
 }
 
 const ownStudents = (userId: number) => db.select({ id: students.id }).from(students).where(eq(students.userId, userId));
@@ -63,11 +63,20 @@ export async function listSync() {
   return pendingSync((await requireUser()).id);
 }
 
-export async function saveSync(done: { eventId: string; wanted: string }[]) {
+export async function saveSync(results: { eventId: string; wanted: string; ok: boolean }[]) {
   const { id } = await requireUser();
+  const pending = new Map((await pendingSync(id)).map((p) => [p.eventId, p]));
+  const rows = results.flatMap(({ eventId, wanted, ok }) => {
+    const p = pending.get(eventId);
+    if (!p?.studentId) return [];
+    const key: Key = !ok ? "sync_error" : !wanted ? "sync_removed" : p.synced ? "sync_updated" : "sync_created";
+    return [{ studentId: p.studentId, text: JSON.stringify([key, { at: p.start }]) }];
+  });
+  const done = results.filter((r) => r.ok);
   await Promise.all([
     db.delete(googleDeletions).where(and(eq(googleDeletions.userId, id), inArray(googleDeletions.googleEventId, done.map((d) => d.eventId)))),
     ...done.map((d) => db.update(classes).set({ googleSynced: d.wanted }).where(and(eq(classes.googleEventId, d.eventId), inArray(classes.studentId, ownStudents(id))))),
+    rows.length && db.insert(syncLogs).values(rows),
   ]);
 }
 

@@ -9,7 +9,7 @@ const wanted = sql<string>`case when ${classes.status} = 'done' or (${classes.st
 export async function pendingSync(userId: number) {
   const [rows, deleted] = await Promise.all([
     db
-      .select({ eventId: classes.googleEventId, wanted, synced: classes.googleSynced, name: students.name, email: students.email, startsAt: classes.startsAt, minutes: classes.minutes })
+      .select({ eventId: classes.googleEventId, studentId: classes.studentId, wanted, synced: classes.googleSynced, name: students.name, email: students.email, startsAt: classes.startsAt, minutes: classes.minutes })
       .from(classes)
       .innerJoin(students, eq(students.id, classes.studentId))
       .where(and(eq(students.userId, userId), sql`coalesce(${classes.googleSynced}, '') <> ${wanted}`, or(isNotNull(classes.googleSynced), gt(classes.startsAt, new Date()))))
@@ -17,10 +17,10 @@ export async function pendingSync(userId: number) {
     db.select().from(googleDeletions).where(eq(googleDeletions.userId, userId)),
   ]);
   return [
-    ...deleted.map((d) => ({ eventId: d.googleEventId, wanted: "", name: "", email: "", oldEmail: "", start: "", end: "", notify: true })),
-    ...rows.map(({ startsAt, minutes, synced, ...r }) => ({
+    ...deleted.map((d) => ({ eventId: d.googleEventId, studentId: d.studentId, wanted: "", synced: "", name: "", email: "", oldEmail: "", start: d.startsAt?.toISOString() ?? "", end: "", notify: true })),
+    ...rows.map(({ startsAt, minutes, ...r }) => ({
       ...r,
-      oldEmail: synced?.split("|").pop() ?? "",
+      oldEmail: r.synced?.split("|").pop() ?? "",
       start: startsAt.toISOString(),
       end: new Date(startsAt.getTime() + minutes * 60000).toISOString(),
       notify: startsAt > new Date(),
